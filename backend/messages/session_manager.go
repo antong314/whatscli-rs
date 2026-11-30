@@ -99,6 +99,9 @@ type SessionManager struct {
 	// userDisconnected is set when the user explicitly disconnects, so the
 	// connection watchdog doesn't fight their intent by reconnecting.
 	userDisconnected bool
+	// retranslatedShort records cached translations already checked for
+	// truncation this run, so each is repaired at most once.
+	retranslatedShort sync.Map
 
 	// historyMu guards the on-demand history re-fetch plumbing (see
 	// history_refetch.go): waiters for ON_DEMAND responses keyed by chat,
@@ -1734,11 +1737,19 @@ func (sm *SessionManager) translateIncoming(msg Message) {
 	if msg.Text == "" || sm.Translator == nil || !sm.Translator.IsReady() {
 		return
 	}
+	repairing := false
 	if cached, ok := sm.db.GetTranslation(msg.Id); ok {
-		if cached != "" {
-			sm.uiHandler.NewTranslation(msg, cached)
+		// Translations stored while generation stopped at the model's first
+		// newline can hold only the opening sentence. Redo those once per
+		// run; a still-short result is kept rather than retried forever.
+		_, retried := sm.retranslatedShort.LoadOrStore(msg.Id, true)
+		if retried || !translate.LooksTruncated(msg.Text, cached) {
+			if cached != "" {
+				sm.uiHandler.NewTranslation(msg, cached)
+			}
+			return
 		}
-		return
+		repairing = true
 	}
 
 	threadLang, _ := sm.detectThreadLanguage(msg.ChatId)
@@ -1763,6 +1774,9 @@ func (sm *SessionManager) translateIncoming(msg Message) {
 	if result != "" {
 		sm.db.StoreTranslation(msg.Id, result)
 		sm.uiHandler.NewTranslation(msg, result)
+		if repairing {
+			sm.db.SaveTranslationCache()
+		}
 	}
 }
 

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 	"sync"
+	"unicode/utf8"
 
 	llama "github.com/tcpipuk/llama-go"
 )
@@ -91,13 +92,6 @@ func (t *Translator) Translate(text, sourceLangCode, targetLangCode string) (str
 		// occasionally volunteering several equally valid alternatives.
 		llama.WithTemperature(0),
 	}
-	if isSingleLine(text) {
-		// A one-line WhatsApp message must produce one line. TranslateGemma
-		// sometimes follows a valid translation with newline-separated
-		// variants; stop generation before a second variant can escape into
-		// an outbound message.
-		options = append(options, llama.WithStopWords("\n", "\r"))
-	}
 
 	result, err := t.ctx.Generate(prompt, options...)
 	if err != nil {
@@ -156,19 +150,56 @@ func isSingleLine(text string) bool {
 	return !strings.ContainsAny(strings.TrimSpace(text), "\r\n")
 }
 
-// cleanTranslationOutput is a final defense at the trust boundary between the
-// model and WhatsApp. Generation already stops at a newline for a one-line
-// source, but keeping the same rule here protects callers if a model/backend
-// ever returns a stop sequence as part of its output.
+// minTranslationRatio is the shortest a complete translation can plausibly
+// be, as a share of its source's length. Spanish, English and Russian stay
+// well within a factor of two of each other.
+const minTranslationRatio = 0.5
+
+// cleanTranslationOutput is the trust boundary between the model and
+// WhatsApp. For a one-line source the result is one line, but TranslateGemma
+// puts newlines in two different situations:
+//
+//   - it splits a long run-on message at sentence breaks, so the following
+//     lines are the rest of the translation ("Hi Anton, good afternoon.\n
+//     Anton, I'm going to be a little late…"), and
+//   - it occasionally follows a complete translation with alternatives
+//     ("Cuando te sea posible.\nCuando tengas tiempo.\n…").
+//
+// A complete translation is at least about half as long as its source, so
+// lines are kept and joined only until the output reaches that length; any
+// line after that is an alternative and is dropped.
 func cleanTranslationOutput(source, output string) string {
 	output = strings.TrimSpace(output)
 	if !isSingleLine(source) {
 		return output
 	}
-	if end := strings.IndexAny(output, "\r\n"); end >= 0 {
-		output = output[:end]
+	needed := int(float64(utf8.RuneCountInString(strings.TrimSpace(source))) * minTranslationRatio)
+	var kept []string
+	length := 0
+	for _, line := range strings.FieldsFunc(output, func(r rune) bool { return r == '\n' || r == '\r' }) {
+		line = strings.TrimSpace(line)
+		if line == "" {
+			continue
+		}
+		if len(kept) > 0 && length >= needed {
+			break
+		}
+		kept = append(kept, line)
+		length += utf8.RuneCountInString(line)
 	}
-	return strings.TrimSpace(output)
+	return strings.Join(kept, " ")
+}
+
+// LooksTruncated reports whether a stored translation is far too short for
+// its source, as happened while generation stopped at the model's first
+// newline. Short messages are exempt because their length ratios vary.
+func LooksTruncated(source, translation string) bool {
+	source = strings.TrimSpace(source)
+	sourceLen := utf8.RuneCountInString(source)
+	if sourceLen < 40 {
+		return false
+	}
+	return float64(utf8.RuneCountInString(strings.TrimSpace(translation))) < float64(sourceLen)*minTranslationRatio
 }
 
 // resolveDialect upgrades a bare ISO code to the configured dialect when the
