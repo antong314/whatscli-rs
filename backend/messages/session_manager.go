@@ -1608,15 +1608,7 @@ func (sm *SessionManager) translateScreenMessages(msgs []Message) {
 	if sm.Translator == nil || !sm.Translator.IsReady() {
 		return
 	}
-	texts := make([]string, 0, len(msgs))
-	for _, m := range msgs {
-		if !m.FromMe {
-			if text := translatableMessageText(m); text != "" {
-				texts = append(texts, text)
-			}
-		}
-	}
-	threadLang, confident := translate.DetectThreadLanguage(texts)
+	threadLang, confident := translate.DetectThreadLanguage(languageTexts(sm.incomingLanguageSamples(msgs)))
 	if !confident || threadLang == "en" {
 		return
 	}
@@ -1828,16 +1820,46 @@ func (sm *SessionManager) translateMessageForce(msg Message) {
 }
 
 func (sm *SessionManager) detectThreadLanguage(chatID string) (string, bool) {
-	msgs := sm.db.GetMessages(chatID)
-	texts := make([]string, 0, len(msgs))
+	return translate.DetectThreadLanguage(languageTexts(sm.incomingLanguageSamples(sm.db.GetMessages(chatID))))
+}
+
+// incomingLanguageSamples returns the chat's incoming messages, in order,
+// with Text replaced by the words that show what language the contact
+// writes in: the Whisper transcript for a voice message and the caption or
+// body for everything else. Messages with no such words, such as an
+// untranscribed voice note whose Text is only the "[AUDIO …]" marker, are
+// dropped. Without the transcripts a chat made only of voice messages
+// looked language-less, so replies to it went out untranslated.
+func (sm *SessionManager) incomingLanguageSamples(msgs []Message) []Message {
+	samples := make([]Message, 0, len(msgs))
 	for _, m := range msgs {
-		if !m.FromMe {
-			if text := translatableMessageText(m); text != "" {
-				texts = append(texts, text)
+		if m.FromMe {
+			continue
+		}
+		text := ""
+		if m.Kind == MessageKindAudio {
+			if transcript, ok := sm.db.GetTranscription(m.Id); ok {
+				text = strings.TrimSpace(transcript)
 			}
 		}
+		if text == "" {
+			text = translatableMessageText(m)
+		}
+		if text == "" {
+			continue
+		}
+		m.Text = text
+		samples = append(samples, m)
 	}
-	return translate.DetectThreadLanguage(texts)
+	return samples
+}
+
+func languageTexts(msgs []Message) []string {
+	texts := make([]string, len(msgs))
+	for i, m := range msgs {
+		texts[i] = m.Text
+	}
+	return texts
 }
 
 // shouldAutoTranslateOutgoing decides whether an outbound English message
@@ -1894,8 +1916,7 @@ func (sm *SessionManager) shouldAutoTranslateOutgoing(chatID string) bool {
 	if sm.Translator == nil || !sm.Translator.IsReady() {
 		return false
 	}
-	msgs := sm.db.GetMessages(chatID)
-	return decideAutoTranslateOutgoing(msgs)
+	return decideAutoTranslateOutgoing(sm.incomingLanguageSamples(sm.db.GetMessages(chatID)))
 }
 
 // decideAutoTranslateOutgoing is the pure decision logic for

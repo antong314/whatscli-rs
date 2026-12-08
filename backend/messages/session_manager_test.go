@@ -2,6 +2,7 @@ package messages
 
 import (
 	"crypto/sha256"
+	"github.com/antong314/whatscli-rs/backend/translate"
 	"testing"
 
 	waProto "go.mau.fi/whatsmeow/binary/proto"
@@ -606,5 +607,39 @@ func TestContactUpdateRenamesExistingChat(t *testing.T) {
 	}
 	if got := chatName(db, chatID); got != "Jose Andrey Topographer ESM" {
 		t.Fatalf("chat title not updated, got %q", got)
+	}
+}
+
+// Real-world regression: a contact who only ever sent voice messages, all in
+// Spanish. Their stored Text is just the "[AUDIO …]" marker, so before the
+// transcripts were consulted the chat looked language-less and the user's
+// English reply went out untranslated.
+func TestVoiceOnlySpanishThread_AutoTranslatesReplies(t *testing.T) {
+	db := &MessageDatabase{}
+	db.Init()
+	sm := &SessionManager{db: db}
+	thread := []Message{
+		{Id: "v1", Kind: MessageKindAudio, Text: "[AUDIO 0:04]"},
+		{Id: "v2", Kind: MessageKindAudio, Text: "[AUDIO 0:12]"},
+		{Id: "o1", Kind: MessageKindText, Text: "I don't think so; maybe you have the wrong number?", FromMe: true},
+		{Id: "v3", Kind: MessageKindAudio, Text: "[AUDIO 0:09]"},
+		{Id: "v4", Kind: MessageKindAudio, Text: "[AUDIO 0:03]"}, // not transcribed yet
+	}
+	db.StoreTranscription("v1", "Buenos días, es el terebro Antonieta.")
+	db.StoreTranscription("v2", "Buenos días, le hablo a Aronio Maña. Usted está ahí para ver la madera, es que yo le dije para que iba a ir, pero bueno, yo no sé si usted está todavía no en ti.")
+	db.StoreTranscription("v3", "No, creí que era el número de Antonieta Labrador, de una madera para ir a verla. Mayen, disculpe, gracias.")
+
+	if decideAutoTranslateOutgoing(thread) {
+		t.Fatal("precondition: the raw audio markers alone should not look Spanish")
+	}
+	samples := sm.incomingLanguageSamples(thread)
+	if len(samples) != 3 {
+		t.Fatalf("samples = %d, want the 3 transcribed voice messages", len(samples))
+	}
+	if !decideAutoTranslateOutgoing(samples) {
+		t.Error("a voice-only Spanish chat should auto-translate replies")
+	}
+	if lang, _ := translate.DetectThreadLanguage(languageTexts(samples)); lang != "es" {
+		t.Errorf("thread language = %q, want es", lang)
 	}
 }
