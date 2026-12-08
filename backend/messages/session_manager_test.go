@@ -2,9 +2,12 @@ package messages
 
 import (
 	"crypto/sha256"
-	"github.com/antong314/whatscli-rs/backend/translate"
+	"os"
+	"strings"
 	"testing"
 
+	"github.com/antong314/whatscli-rs/backend/config"
+	"github.com/antong314/whatscli-rs/backend/translate"
 	waProto "go.mau.fi/whatsmeow/binary/proto"
 	"go.mau.fi/whatsmeow/proto/waCommon"
 	"go.mau.fi/whatsmeow/proto/waSyncAction"
@@ -641,5 +644,58 @@ func TestVoiceOnlySpanishThread_AutoTranslatesReplies(t *testing.T) {
 	}
 	if lang, _ := translate.DetectThreadLanguage(languageTexts(samples)); lang != "es" {
 		t.Errorf("thread language = %q, want es", lang)
+	}
+}
+
+type screenRecorder struct {
+	noopUI
+	screens [][]Message
+}
+
+func (r *screenRecorder) NewScreen(msgs []Message) { r.screens = append(r.screens, msgs) }
+
+// Real-world regression: a chat opened while the message cache was still
+// loading got only part of its history, and a reply sent minutes before the
+// restart stayed missing until the chat was clicked again. Once the cache
+// is loaded, the open chat must be re-sent in full.
+func TestRestoreMessageCache_ResendsOpenChat(t *testing.T) {
+	const chat = "50688199450@s.whatsapp.net"
+	saved := &MessageDatabase{}
+	saved.Init()
+	saved.AddMessage(Message{Id: "in1", ChatId: chat, Timestamp: 100, Text: "Hola Anthon cómo estás?", Kind: MessageKindText}, false)
+	saved.AddMessage(Message{Id: "out1", ChatId: chat, Timestamp: 130, FromMe: true, Text: "Sí, cualquier hora está bien.", Kind: MessageKindText}, false)
+	saved.AddMessage(Message{Id: "in2", ChatId: chat, Timestamp: 400, Text: "Bueno eso no me afecta si fuera el caso", Kind: MessageKindText}, false)
+	saved.SaveMessageCache()
+	t.Cleanup(func() { os.Remove(config.GetMessageCacheFilePath()) })
+
+	db := &MessageDatabase{}
+	db.Init()
+	ui := &screenRecorder{}
+	sm := &SessionManager{db: db, uiHandler: ui, currentReceiver: chat}
+	// The chat was opened before loading: the UI got only a live message.
+	db.AddMessage(Message{Id: "in2", ChatId: chat, Timestamp: 400, Text: "Bueno eso no me afecta si fuera el caso", Kind: MessageKindText}, false)
+
+	sm.restoreMessageCache()
+
+	if len(ui.screens) != 1 {
+		t.Fatalf("screens sent = %d, want 1 full re-send of the open chat", len(ui.screens))
+	}
+	var ids []string
+	for _, m := range ui.screens[0] {
+		ids = append(ids, m.Id)
+	}
+	if got, want := strings.Join(ids, ","), "in1,out1,in2"; got != want {
+		t.Errorf("re-sent thread = %s, want %s", got, want)
+	}
+}
+
+func TestRestoreMessageCache_NoOpenChat_SendsNothing(t *testing.T) {
+	db := &MessageDatabase{}
+	db.Init()
+	ui := &screenRecorder{}
+	sm := &SessionManager{db: db, uiHandler: ui}
+	sm.restoreMessageCache()
+	if len(ui.screens) != 0 {
+		t.Errorf("screens sent = %d, want 0 with no chat open", len(ui.screens))
 	}
 }

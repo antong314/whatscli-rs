@@ -571,6 +571,21 @@ func (sm *SessionManager) loginWithQRCode(client *whatsmeow.Client) error {
 	return errors.New("QR code channel closed without success")
 }
 
+// restoreMessageCache loads the on-disk message history into memory and
+// then re-sends the open chat. Loading takes seconds, and a chat opened
+// meanwhile was answered with only the messages read so far, which could
+// leave a gap in the middle of the thread (a reply sent minutes before a
+// restart vanished from view) until the user clicked the chat again.
+func (sm *SessionManager) restoreMessageCache() {
+	sm.db.LoadMessageCache()
+	if applied := sm.applyPendingReactions(); applied > 0 {
+		fmt.Fprintf(os.Stdout, "[reaction] restored pending reactions count=%d\n", applied)
+	}
+	if chatID := sm.currentReceiver; chatID != "" {
+		sm.uiHandler.NewScreen(sm.getMessages(chatID))
+	}
+}
+
 func (sm *SessionManager) loadRecentChats() {
 	debugLoad := os.Getenv("WHATSCLI_UNREAD_PROBE") != ""
 	trace := func(step string) {
@@ -593,10 +608,7 @@ func (sm *SessionManager) loadRecentChats() {
 	trace("connected")
 
 	sm.db.LoadChatCache()
-	sm.db.LoadMessageCache()
-	if applied := sm.applyPendingReactions(); applied > 0 {
-		fmt.Fprintf(os.Stdout, "[reaction] restored pending reactions count=%d\n", applied)
-	}
+	sm.restoreMessageCache()
 	trace("caches loaded")
 	// Unread flags older than WhatsApp's offline-receipt replay window can
 	// never be reconciled with the phone again; drop them so long downtimes
