@@ -141,6 +141,85 @@ func (MessageStatus) EnumDescriptor() ([]byte, []int) {
 	return file_whatscli_proto_rawDescGZIP(), []int{1}
 }
 
+type ChatAction_Action int32
+
+const (
+	ChatAction_ACTION_UNSPECIFIED ChatAction_Action = 0
+	ChatAction_ARCHIVE            ChatAction_Action = 1
+	ChatAction_UNARCHIVE          ChatAction_Action = 2
+	ChatAction_PIN                ChatAction_Action = 3
+	ChatAction_UNPIN              ChatAction_Action = 4
+	ChatAction_MUTE               ChatAction_Action = 5
+	ChatAction_UNMUTE             ChatAction_Action = 6
+	ChatAction_BLOCK              ChatAction_Action = 7
+	ChatAction_UNBLOCK            ChatAction_Action = 8
+	ChatAction_CLEAR              ChatAction_Action = 9  // delete the messages, keep the chat
+	ChatAction_DELETE             ChatAction_Action = 10 // delete the chat and its messages
+	ChatAction_EXPORT             ChatAction_Action = 11 // write the chat as text to `path`
+	ChatAction_LEAVE_GROUP        ChatAction_Action = 12
+)
+
+// Enum value maps for ChatAction_Action.
+var (
+	ChatAction_Action_name = map[int32]string{
+		0:  "ACTION_UNSPECIFIED",
+		1:  "ARCHIVE",
+		2:  "UNARCHIVE",
+		3:  "PIN",
+		4:  "UNPIN",
+		5:  "MUTE",
+		6:  "UNMUTE",
+		7:  "BLOCK",
+		8:  "UNBLOCK",
+		9:  "CLEAR",
+		10: "DELETE",
+		11: "EXPORT",
+		12: "LEAVE_GROUP",
+	}
+	ChatAction_Action_value = map[string]int32{
+		"ACTION_UNSPECIFIED": 0,
+		"ARCHIVE":            1,
+		"UNARCHIVE":          2,
+		"PIN":                3,
+		"UNPIN":              4,
+		"MUTE":               5,
+		"UNMUTE":             6,
+		"BLOCK":              7,
+		"UNBLOCK":            8,
+		"CLEAR":              9,
+		"DELETE":             10,
+		"EXPORT":             11,
+		"LEAVE_GROUP":        12,
+	}
+)
+
+func (x ChatAction_Action) Enum() *ChatAction_Action {
+	p := new(ChatAction_Action)
+	*p = x
+	return p
+}
+
+func (x ChatAction_Action) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ChatAction_Action) Descriptor() protoreflect.EnumDescriptor {
+	return file_whatscli_proto_enumTypes[2].Descriptor()
+}
+
+func (ChatAction_Action) Type() protoreflect.EnumType {
+	return &file_whatscli_proto_enumTypes[2]
+}
+
+func (x ChatAction_Action) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ChatAction_Action.Descriptor instead.
+func (ChatAction_Action) EnumDescriptor() ([]byte, []int) {
+	return file_whatscli_proto_rawDescGZIP(), []int{1, 0}
+}
+
 // How strongly the client believes the user wants this chat.
 //
 // Drives the backend's auto-mark-as-read behaviour: PROBE selections (e.g.
@@ -183,11 +262,11 @@ func (x SelectChat_Intent) String() string {
 }
 
 func (SelectChat_Intent) Descriptor() protoreflect.EnumDescriptor {
-	return file_whatscli_proto_enumTypes[2].Descriptor()
+	return file_whatscli_proto_enumTypes[3].Descriptor()
 }
 
 func (SelectChat_Intent) Type() protoreflect.EnumType {
-	return &file_whatscli_proto_enumTypes[2]
+	return &file_whatscli_proto_enumTypes[3]
 }
 
 func (x SelectChat_Intent) Number() protoreflect.EnumNumber {
@@ -196,7 +275,7 @@ func (x SelectChat_Intent) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use SelectChat_Intent.Descriptor instead.
 func (SelectChat_Intent) EnumDescriptor() ([]byte, []int) {
-	return file_whatscli_proto_rawDescGZIP(), []int{2, 0}
+	return file_whatscli_proto_rawDescGZIP(), []int{3, 0}
 }
 
 type GroupMember_Action int32
@@ -235,11 +314,11 @@ func (x GroupMember_Action) String() string {
 }
 
 func (GroupMember_Action) Descriptor() protoreflect.EnumDescriptor {
-	return file_whatscli_proto_enumTypes[3].Descriptor()
+	return file_whatscli_proto_enumTypes[4].Descriptor()
 }
 
 func (GroupMember_Action) Type() protoreflect.EnumType {
-	return &file_whatscli_proto_enumTypes[3]
+	return &file_whatscli_proto_enumTypes[4]
 }
 
 func (x GroupMember_Action) Number() protoreflect.EnumNumber {
@@ -248,7 +327,7 @@ func (x GroupMember_Action) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use GroupMember_Action.Descriptor instead.
 func (GroupMember_Action) EnumDescriptor() ([]byte, []int) {
-	return file_whatscli_proto_rawDescGZIP(), []int{17, 0}
+	return file_whatscli_proto_rawDescGZIP(), []int{18, 0}
 }
 
 type ClientMessage struct {
@@ -279,6 +358,7 @@ type ClientMessage struct {
 	//	*ClientMessage_SendVideo
 	//	*ClientMessage_SendAudio
 	//	*ClientMessage_ForceTranslate
+	//	*ClientMessage_ChatAction
 	Msg           isClientMessage_Msg `protobuf_oneof:"msg"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -537,6 +617,15 @@ func (x *ClientMessage) GetForceTranslate() *ForceTranslate {
 	return nil
 }
 
+func (x *ClientMessage) GetChatAction() *ChatAction {
+	if x != nil {
+		if x, ok := x.Msg.(*ClientMessage_ChatAction); ok {
+			return x.ChatAction
+		}
+	}
+	return nil
+}
+
 type isClientMessage_Msg interface {
 	isClientMessage_Msg()
 }
@@ -637,6 +726,10 @@ type ClientMessage_ForceTranslate struct {
 	ForceTranslate *ForceTranslate `protobuf:"bytes,24,opt,name=force_translate,json=forceTranslate,proto3,oneof"`
 }
 
+type ClientMessage_ChatAction struct {
+	ChatAction *ChatAction `protobuf:"bytes,25,opt,name=chat_action,json=chatAction,proto3,oneof"`
+}
+
 func (*ClientMessage_Handshake) isClientMessage_Msg() {}
 
 func (*ClientMessage_SelectChat) isClientMessage_Msg() {}
@@ -685,6 +778,77 @@ func (*ClientMessage_SendAudio) isClientMessage_Msg() {}
 
 func (*ClientMessage_ForceTranslate) isClientMessage_Msg() {}
 
+func (*ClientMessage_ChatAction) isClientMessage_Msg() {}
+
+// A chat-list context-menu action on any chat, not only the open one.
+type ChatAction struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ChatId        string                 `protobuf:"bytes,1,opt,name=chat_id,json=chatId,proto3" json:"chat_id,omitempty"`
+	Action        ChatAction_Action      `protobuf:"varint,2,opt,name=action,proto3,enum=whatscli.ChatAction_Action" json:"action,omitempty"`
+	MuteSeconds   int64                  `protobuf:"varint,3,opt,name=mute_seconds,json=muteSeconds,proto3" json:"mute_seconds,omitempty"` // MUTE: how long; 0 mutes until unmuted
+	Path          string                 `protobuf:"bytes,4,opt,name=path,proto3" json:"path,omitempty"`                                   // EXPORT: destination file
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ChatAction) Reset() {
+	*x = ChatAction{}
+	mi := &file_whatscli_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ChatAction) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ChatAction) ProtoMessage() {}
+
+func (x *ChatAction) ProtoReflect() protoreflect.Message {
+	mi := &file_whatscli_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ChatAction.ProtoReflect.Descriptor instead.
+func (*ChatAction) Descriptor() ([]byte, []int) {
+	return file_whatscli_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *ChatAction) GetChatId() string {
+	if x != nil {
+		return x.ChatId
+	}
+	return ""
+}
+
+func (x *ChatAction) GetAction() ChatAction_Action {
+	if x != nil {
+		return x.Action
+	}
+	return ChatAction_ACTION_UNSPECIFIED
+}
+
+func (x *ChatAction) GetMuteSeconds() int64 {
+	if x != nil {
+		return x.MuteSeconds
+	}
+	return 0
+}
+
+func (x *ChatAction) GetPath() string {
+	if x != nil {
+		return x.Path
+	}
+	return ""
+}
+
 // First message on the Connect stream — client metadata, not a user action.
 // Also re-sent on terminal resize.
 type ConnectHandshake struct {
@@ -698,7 +862,7 @@ type ConnectHandshake struct {
 
 func (x *ConnectHandshake) Reset() {
 	*x = ConnectHandshake{}
-	mi := &file_whatscli_proto_msgTypes[1]
+	mi := &file_whatscli_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -710,7 +874,7 @@ func (x *ConnectHandshake) String() string {
 func (*ConnectHandshake) ProtoMessage() {}
 
 func (x *ConnectHandshake) ProtoReflect() protoreflect.Message {
-	mi := &file_whatscli_proto_msgTypes[1]
+	mi := &file_whatscli_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -723,7 +887,7 @@ func (x *ConnectHandshake) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConnectHandshake.ProtoReflect.Descriptor instead.
 func (*ConnectHandshake) Descriptor() ([]byte, []int) {
-	return file_whatscli_proto_rawDescGZIP(), []int{1}
+	return file_whatscli_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *ConnectHandshake) GetViewportRows() int32 {
@@ -757,7 +921,7 @@ type SelectChat struct {
 
 func (x *SelectChat) Reset() {
 	*x = SelectChat{}
-	mi := &file_whatscli_proto_msgTypes[2]
+	mi := &file_whatscli_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -769,7 +933,7 @@ func (x *SelectChat) String() string {
 func (*SelectChat) ProtoMessage() {}
 
 func (x *SelectChat) ProtoReflect() protoreflect.Message {
-	mi := &file_whatscli_proto_msgTypes[2]
+	mi := &file_whatscli_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -782,7 +946,7 @@ func (x *SelectChat) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SelectChat.ProtoReflect.Descriptor instead.
 func (*SelectChat) Descriptor() ([]byte, []int) {
-	return file_whatscli_proto_rawDescGZIP(), []int{2}
+	return file_whatscli_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *SelectChat) GetChatId() string {
@@ -807,7 +971,7 @@ type RequestBacklog struct {
 
 func (x *RequestBacklog) Reset() {
 	*x = RequestBacklog{}
-	mi := &file_whatscli_proto_msgTypes[3]
+	mi := &file_whatscli_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -819,7 +983,7 @@ func (x *RequestBacklog) String() string {
 func (*RequestBacklog) ProtoMessage() {}
 
 func (x *RequestBacklog) ProtoReflect() protoreflect.Message {
-	mi := &file_whatscli_proto_msgTypes[3]
+	mi := &file_whatscli_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -832,7 +996,7 @@ func (x *RequestBacklog) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RequestBacklog.ProtoReflect.Descriptor instead.
 func (*RequestBacklog) Descriptor() ([]byte, []int) {
-	return file_whatscli_proto_rawDescGZIP(), []int{3}
+	return file_whatscli_proto_rawDescGZIP(), []int{4}
 }
 
 type SendText struct {
@@ -845,7 +1009,7 @@ type SendText struct {
 
 func (x *SendText) Reset() {
 	*x = SendText{}
-	mi := &file_whatscli_proto_msgTypes[4]
+	mi := &file_whatscli_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -857,7 +1021,7 @@ func (x *SendText) String() string {
 func (*SendText) ProtoMessage() {}
 
 func (x *SendText) ProtoReflect() protoreflect.Message {
-	mi := &file_whatscli_proto_msgTypes[4]
+	mi := &file_whatscli_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -870,7 +1034,7 @@ func (x *SendText) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SendText.ProtoReflect.Descriptor instead.
 func (*SendText) Descriptor() ([]byte, []int) {
-	return file_whatscli_proto_rawDescGZIP(), []int{4}
+	return file_whatscli_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *SendText) GetChatId() string {
@@ -898,7 +1062,7 @@ type SendMedia struct {
 
 func (x *SendMedia) Reset() {
 	*x = SendMedia{}
-	mi := &file_whatscli_proto_msgTypes[5]
+	mi := &file_whatscli_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -910,7 +1074,7 @@ func (x *SendMedia) String() string {
 func (*SendMedia) ProtoMessage() {}
 
 func (x *SendMedia) ProtoReflect() protoreflect.Message {
-	mi := &file_whatscli_proto_msgTypes[5]
+	mi := &file_whatscli_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -923,7 +1087,7 @@ func (x *SendMedia) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SendMedia.ProtoReflect.Descriptor instead.
 func (*SendMedia) Descriptor() ([]byte, []int) {
-	return file_whatscli_proto_rawDescGZIP(), []int{5}
+	return file_whatscli_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *SendMedia) GetChatId() string {
@@ -956,7 +1120,7 @@ type MarkRead struct {
 
 func (x *MarkRead) Reset() {
 	*x = MarkRead{}
-	mi := &file_whatscli_proto_msgTypes[6]
+	mi := &file_whatscli_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -968,7 +1132,7 @@ func (x *MarkRead) String() string {
 func (*MarkRead) ProtoMessage() {}
 
 func (x *MarkRead) ProtoReflect() protoreflect.Message {
-	mi := &file_whatscli_proto_msgTypes[6]
+	mi := &file_whatscli_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -981,7 +1145,7 @@ func (x *MarkRead) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MarkRead.ProtoReflect.Descriptor instead.
 func (*MarkRead) Descriptor() ([]byte, []int) {
-	return file_whatscli_proto_rawDescGZIP(), []int{6}
+	return file_whatscli_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *MarkRead) GetChatId() string {
@@ -1000,7 +1164,7 @@ type MarkUnread struct {
 
 func (x *MarkUnread) Reset() {
 	*x = MarkUnread{}
-	mi := &file_whatscli_proto_msgTypes[7]
+	mi := &file_whatscli_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1012,7 +1176,7 @@ func (x *MarkUnread) String() string {
 func (*MarkUnread) ProtoMessage() {}
 
 func (x *MarkUnread) ProtoReflect() protoreflect.Message {
-	mi := &file_whatscli_proto_msgTypes[7]
+	mi := &file_whatscli_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1025,7 +1189,7 @@ func (x *MarkUnread) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MarkUnread.ProtoReflect.Descriptor instead.
 func (*MarkUnread) Descriptor() ([]byte, []int) {
-	return file_whatscli_proto_rawDescGZIP(), []int{7}
+	return file_whatscli_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *MarkUnread) GetChatId() string {
@@ -1043,7 +1207,7 @@ type LoginRequest struct {
 
 func (x *LoginRequest) Reset() {
 	*x = LoginRequest{}
-	mi := &file_whatscli_proto_msgTypes[8]
+	mi := &file_whatscli_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1055,7 +1219,7 @@ func (x *LoginRequest) String() string {
 func (*LoginRequest) ProtoMessage() {}
 
 func (x *LoginRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_whatscli_proto_msgTypes[8]
+	mi := &file_whatscli_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1068,7 +1232,7 @@ func (x *LoginRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LoginRequest.ProtoReflect.Descriptor instead.
 func (*LoginRequest) Descriptor() ([]byte, []int) {
-	return file_whatscli_proto_rawDescGZIP(), []int{8}
+	return file_whatscli_proto_rawDescGZIP(), []int{9}
 }
 
 type DisconnectRequest struct {
@@ -1079,7 +1243,7 @@ type DisconnectRequest struct {
 
 func (x *DisconnectRequest) Reset() {
 	*x = DisconnectRequest{}
-	mi := &file_whatscli_proto_msgTypes[9]
+	mi := &file_whatscli_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1091,7 +1255,7 @@ func (x *DisconnectRequest) String() string {
 func (*DisconnectRequest) ProtoMessage() {}
 
 func (x *DisconnectRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_whatscli_proto_msgTypes[9]
+	mi := &file_whatscli_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1104,7 +1268,7 @@ func (x *DisconnectRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DisconnectRequest.ProtoReflect.Descriptor instead.
 func (*DisconnectRequest) Descriptor() ([]byte, []int) {
-	return file_whatscli_proto_rawDescGZIP(), []int{9}
+	return file_whatscli_proto_rawDescGZIP(), []int{10}
 }
 
 type LogoutRequest struct {
@@ -1115,7 +1279,7 @@ type LogoutRequest struct {
 
 func (x *LogoutRequest) Reset() {
 	*x = LogoutRequest{}
-	mi := &file_whatscli_proto_msgTypes[10]
+	mi := &file_whatscli_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1127,7 +1291,7 @@ func (x *LogoutRequest) String() string {
 func (*LogoutRequest) ProtoMessage() {}
 
 func (x *LogoutRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_whatscli_proto_msgTypes[10]
+	mi := &file_whatscli_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1140,7 +1304,7 @@ func (x *LogoutRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LogoutRequest.ProtoReflect.Descriptor instead.
 func (*LogoutRequest) Descriptor() ([]byte, []int) {
-	return file_whatscli_proto_rawDescGZIP(), []int{10}
+	return file_whatscli_proto_rawDescGZIP(), []int{11}
 }
 
 type DownloadMedia struct {
@@ -1152,7 +1316,7 @@ type DownloadMedia struct {
 
 func (x *DownloadMedia) Reset() {
 	*x = DownloadMedia{}
-	mi := &file_whatscli_proto_msgTypes[11]
+	mi := &file_whatscli_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1164,7 +1328,7 @@ func (x *DownloadMedia) String() string {
 func (*DownloadMedia) ProtoMessage() {}
 
 func (x *DownloadMedia) ProtoReflect() protoreflect.Message {
-	mi := &file_whatscli_proto_msgTypes[11]
+	mi := &file_whatscli_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1177,7 +1341,7 @@ func (x *DownloadMedia) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DownloadMedia.ProtoReflect.Descriptor instead.
 func (*DownloadMedia) Descriptor() ([]byte, []int) {
-	return file_whatscli_proto_rawDescGZIP(), []int{11}
+	return file_whatscli_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *DownloadMedia) GetMessageId() string {
@@ -1196,7 +1360,7 @@ type OpenMedia struct {
 
 func (x *OpenMedia) Reset() {
 	*x = OpenMedia{}
-	mi := &file_whatscli_proto_msgTypes[12]
+	mi := &file_whatscli_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1208,7 +1372,7 @@ func (x *OpenMedia) String() string {
 func (*OpenMedia) ProtoMessage() {}
 
 func (x *OpenMedia) ProtoReflect() protoreflect.Message {
-	mi := &file_whatscli_proto_msgTypes[12]
+	mi := &file_whatscli_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1221,7 +1385,7 @@ func (x *OpenMedia) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OpenMedia.ProtoReflect.Descriptor instead.
 func (*OpenMedia) Descriptor() ([]byte, []int) {
-	return file_whatscli_proto_rawDescGZIP(), []int{12}
+	return file_whatscli_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *OpenMedia) GetMessageId() string {
@@ -1240,7 +1404,7 @@ type ShowMedia struct {
 
 func (x *ShowMedia) Reset() {
 	*x = ShowMedia{}
-	mi := &file_whatscli_proto_msgTypes[13]
+	mi := &file_whatscli_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1252,7 +1416,7 @@ func (x *ShowMedia) String() string {
 func (*ShowMedia) ProtoMessage() {}
 
 func (x *ShowMedia) ProtoReflect() protoreflect.Message {
-	mi := &file_whatscli_proto_msgTypes[13]
+	mi := &file_whatscli_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1265,7 +1429,7 @@ func (x *ShowMedia) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ShowMedia.ProtoReflect.Descriptor instead.
 func (*ShowMedia) Descriptor() ([]byte, []int) {
-	return file_whatscli_proto_rawDescGZIP(), []int{13}
+	return file_whatscli_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *ShowMedia) GetMessageId() string {
@@ -1284,7 +1448,7 @@ type RevokeMessage struct {
 
 func (x *RevokeMessage) Reset() {
 	*x = RevokeMessage{}
-	mi := &file_whatscli_proto_msgTypes[14]
+	mi := &file_whatscli_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1296,7 +1460,7 @@ func (x *RevokeMessage) String() string {
 func (*RevokeMessage) ProtoMessage() {}
 
 func (x *RevokeMessage) ProtoReflect() protoreflect.Message {
-	mi := &file_whatscli_proto_msgTypes[14]
+	mi := &file_whatscli_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1309,7 +1473,7 @@ func (x *RevokeMessage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RevokeMessage.ProtoReflect.Descriptor instead.
 func (*RevokeMessage) Descriptor() ([]byte, []int) {
-	return file_whatscli_proto_rawDescGZIP(), []int{14}
+	return file_whatscli_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *RevokeMessage) GetMessageId() string {
@@ -1327,7 +1491,7 @@ type LeaveGroup struct {
 
 func (x *LeaveGroup) Reset() {
 	*x = LeaveGroup{}
-	mi := &file_whatscli_proto_msgTypes[15]
+	mi := &file_whatscli_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1339,7 +1503,7 @@ func (x *LeaveGroup) String() string {
 func (*LeaveGroup) ProtoMessage() {}
 
 func (x *LeaveGroup) ProtoReflect() protoreflect.Message {
-	mi := &file_whatscli_proto_msgTypes[15]
+	mi := &file_whatscli_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1352,7 +1516,7 @@ func (x *LeaveGroup) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LeaveGroup.ProtoReflect.Descriptor instead.
 func (*LeaveGroup) Descriptor() ([]byte, []int) {
-	return file_whatscli_proto_rawDescGZIP(), []int{15}
+	return file_whatscli_proto_rawDescGZIP(), []int{16}
 }
 
 type CreateGroup struct {
@@ -1365,7 +1529,7 @@ type CreateGroup struct {
 
 func (x *CreateGroup) Reset() {
 	*x = CreateGroup{}
-	mi := &file_whatscli_proto_msgTypes[16]
+	mi := &file_whatscli_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1377,7 +1541,7 @@ func (x *CreateGroup) String() string {
 func (*CreateGroup) ProtoMessage() {}
 
 func (x *CreateGroup) ProtoReflect() protoreflect.Message {
-	mi := &file_whatscli_proto_msgTypes[16]
+	mi := &file_whatscli_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1390,7 +1554,7 @@ func (x *CreateGroup) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateGroup.ProtoReflect.Descriptor instead.
 func (*CreateGroup) Descriptor() ([]byte, []int) {
-	return file_whatscli_proto_rawDescGZIP(), []int{16}
+	return file_whatscli_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *CreateGroup) GetSubject() string {
@@ -1417,7 +1581,7 @@ type GroupMember struct {
 
 func (x *GroupMember) Reset() {
 	*x = GroupMember{}
-	mi := &file_whatscli_proto_msgTypes[17]
+	mi := &file_whatscli_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1429,7 +1593,7 @@ func (x *GroupMember) String() string {
 func (*GroupMember) ProtoMessage() {}
 
 func (x *GroupMember) ProtoReflect() protoreflect.Message {
-	mi := &file_whatscli_proto_msgTypes[17]
+	mi := &file_whatscli_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1442,7 +1606,7 @@ func (x *GroupMember) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GroupMember.ProtoReflect.Descriptor instead.
 func (*GroupMember) Descriptor() ([]byte, []int) {
-	return file_whatscli_proto_rawDescGZIP(), []int{17}
+	return file_whatscli_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *GroupMember) GetAction() GroupMember_Action {
@@ -1468,7 +1632,7 @@ type SetSubject struct {
 
 func (x *SetSubject) Reset() {
 	*x = SetSubject{}
-	mi := &file_whatscli_proto_msgTypes[18]
+	mi := &file_whatscli_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1480,7 +1644,7 @@ func (x *SetSubject) String() string {
 func (*SetSubject) ProtoMessage() {}
 
 func (x *SetSubject) ProtoReflect() protoreflect.Message {
-	mi := &file_whatscli_proto_msgTypes[18]
+	mi := &file_whatscli_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1493,7 +1657,7 @@ func (x *SetSubject) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetSubject.ProtoReflect.Descriptor instead.
 func (*SetSubject) Descriptor() ([]byte, []int) {
-	return file_whatscli_proto_rawDescGZIP(), []int{18}
+	return file_whatscli_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *SetSubject) GetSubject() string {
@@ -1512,7 +1676,7 @@ type GetInfo struct {
 
 func (x *GetInfo) Reset() {
 	*x = GetInfo{}
-	mi := &file_whatscli_proto_msgTypes[19]
+	mi := &file_whatscli_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1524,7 +1688,7 @@ func (x *GetInfo) String() string {
 func (*GetInfo) ProtoMessage() {}
 
 func (x *GetInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_whatscli_proto_msgTypes[19]
+	mi := &file_whatscli_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1537,7 +1701,7 @@ func (x *GetInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetInfo.ProtoReflect.Descriptor instead.
 func (*GetInfo) Descriptor() ([]byte, []int) {
-	return file_whatscli_proto_rawDescGZIP(), []int{19}
+	return file_whatscli_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *GetInfo) GetMessageId() string {
@@ -1556,7 +1720,7 @@ type GetUrl struct {
 
 func (x *GetUrl) Reset() {
 	*x = GetUrl{}
-	mi := &file_whatscli_proto_msgTypes[20]
+	mi := &file_whatscli_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1568,7 +1732,7 @@ func (x *GetUrl) String() string {
 func (*GetUrl) ProtoMessage() {}
 
 func (x *GetUrl) ProtoReflect() protoreflect.Message {
-	mi := &file_whatscli_proto_msgTypes[20]
+	mi := &file_whatscli_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1581,7 +1745,7 @@ func (x *GetUrl) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetUrl.ProtoReflect.Descriptor instead.
 func (*GetUrl) Descriptor() ([]byte, []int) {
-	return file_whatscli_proto_rawDescGZIP(), []int{20}
+	return file_whatscli_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *GetUrl) GetMessageId() string {
@@ -1606,7 +1770,7 @@ type ForceTranslate struct {
 
 func (x *ForceTranslate) Reset() {
 	*x = ForceTranslate{}
-	mi := &file_whatscli_proto_msgTypes[21]
+	mi := &file_whatscli_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1618,7 +1782,7 @@ func (x *ForceTranslate) String() string {
 func (*ForceTranslate) ProtoMessage() {}
 
 func (x *ForceTranslate) ProtoReflect() protoreflect.Message {
-	mi := &file_whatscli_proto_msgTypes[21]
+	mi := &file_whatscli_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1631,7 +1795,7 @@ func (x *ForceTranslate) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ForceTranslate.ProtoReflect.Descriptor instead.
 func (*ForceTranslate) Descriptor() ([]byte, []int) {
-	return file_whatscli_proto_rawDescGZIP(), []int{21}
+	return file_whatscli_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *ForceTranslate) GetMessageId() string {
@@ -1650,7 +1814,7 @@ type SendImageCommand struct {
 
 func (x *SendImageCommand) Reset() {
 	*x = SendImageCommand{}
-	mi := &file_whatscli_proto_msgTypes[22]
+	mi := &file_whatscli_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1662,7 +1826,7 @@ func (x *SendImageCommand) String() string {
 func (*SendImageCommand) ProtoMessage() {}
 
 func (x *SendImageCommand) ProtoReflect() protoreflect.Message {
-	mi := &file_whatscli_proto_msgTypes[22]
+	mi := &file_whatscli_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1675,7 +1839,7 @@ func (x *SendImageCommand) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SendImageCommand.ProtoReflect.Descriptor instead.
 func (*SendImageCommand) Descriptor() ([]byte, []int) {
-	return file_whatscli_proto_rawDescGZIP(), []int{22}
+	return file_whatscli_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *SendImageCommand) GetFilePath() string {
@@ -1694,7 +1858,7 @@ type SendVideoCommand struct {
 
 func (x *SendVideoCommand) Reset() {
 	*x = SendVideoCommand{}
-	mi := &file_whatscli_proto_msgTypes[23]
+	mi := &file_whatscli_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1706,7 +1870,7 @@ func (x *SendVideoCommand) String() string {
 func (*SendVideoCommand) ProtoMessage() {}
 
 func (x *SendVideoCommand) ProtoReflect() protoreflect.Message {
-	mi := &file_whatscli_proto_msgTypes[23]
+	mi := &file_whatscli_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1719,7 +1883,7 @@ func (x *SendVideoCommand) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SendVideoCommand.ProtoReflect.Descriptor instead.
 func (*SendVideoCommand) Descriptor() ([]byte, []int) {
-	return file_whatscli_proto_rawDescGZIP(), []int{23}
+	return file_whatscli_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *SendVideoCommand) GetFilePath() string {
@@ -1738,7 +1902,7 @@ type SendAudioCommand struct {
 
 func (x *SendAudioCommand) Reset() {
 	*x = SendAudioCommand{}
-	mi := &file_whatscli_proto_msgTypes[24]
+	mi := &file_whatscli_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1750,7 +1914,7 @@ func (x *SendAudioCommand) String() string {
 func (*SendAudioCommand) ProtoMessage() {}
 
 func (x *SendAudioCommand) ProtoReflect() protoreflect.Message {
-	mi := &file_whatscli_proto_msgTypes[24]
+	mi := &file_whatscli_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1763,7 +1927,7 @@ func (x *SendAudioCommand) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SendAudioCommand.ProtoReflect.Descriptor instead.
 func (*SendAudioCommand) Descriptor() ([]byte, []int) {
-	return file_whatscli_proto_rawDescGZIP(), []int{24}
+	return file_whatscli_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *SendAudioCommand) GetFilePath() string {
@@ -1797,7 +1961,7 @@ type ServerEvent struct {
 
 func (x *ServerEvent) Reset() {
 	*x = ServerEvent{}
-	mi := &file_whatscli_proto_msgTypes[25]
+	mi := &file_whatscli_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1809,7 +1973,7 @@ func (x *ServerEvent) String() string {
 func (*ServerEvent) ProtoMessage() {}
 
 func (x *ServerEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_whatscli_proto_msgTypes[25]
+	mi := &file_whatscli_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1822,7 +1986,7 @@ func (x *ServerEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ServerEvent.ProtoReflect.Descriptor instead.
 func (*ServerEvent) Descriptor() ([]byte, []int) {
-	return file_whatscli_proto_rawDescGZIP(), []int{25}
+	return file_whatscli_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *ServerEvent) GetEvent() isServerEvent_Event {
@@ -2043,7 +2207,7 @@ type MessageStatusUpdate struct {
 
 func (x *MessageStatusUpdate) Reset() {
 	*x = MessageStatusUpdate{}
-	mi := &file_whatscli_proto_msgTypes[26]
+	mi := &file_whatscli_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2055,7 +2219,7 @@ func (x *MessageStatusUpdate) String() string {
 func (*MessageStatusUpdate) ProtoMessage() {}
 
 func (x *MessageStatusUpdate) ProtoReflect() protoreflect.Message {
-	mi := &file_whatscli_proto_msgTypes[26]
+	mi := &file_whatscli_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2068,7 +2232,7 @@ func (x *MessageStatusUpdate) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MessageStatusUpdate.ProtoReflect.Descriptor instead.
 func (*MessageStatusUpdate) Descriptor() ([]byte, []int) {
-	return file_whatscli_proto_rawDescGZIP(), []int{26}
+	return file_whatscli_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *MessageStatusUpdate) GetChatId() string {
@@ -2101,7 +2265,7 @@ type ChatList struct {
 
 func (x *ChatList) Reset() {
 	*x = ChatList{}
-	mi := &file_whatscli_proto_msgTypes[27]
+	mi := &file_whatscli_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2113,7 +2277,7 @@ func (x *ChatList) String() string {
 func (*ChatList) ProtoMessage() {}
 
 func (x *ChatList) ProtoReflect() protoreflect.Message {
-	mi := &file_whatscli_proto_msgTypes[27]
+	mi := &file_whatscli_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2126,7 +2290,7 @@ func (x *ChatList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChatList.ProtoReflect.Descriptor instead.
 func (*ChatList) Descriptor() ([]byte, []int) {
-	return file_whatscli_proto_rawDescGZIP(), []int{27}
+	return file_whatscli_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *ChatList) GetChats() []*ChatProto {
@@ -2146,7 +2310,7 @@ type ChatMessages struct {
 
 func (x *ChatMessages) Reset() {
 	*x = ChatMessages{}
-	mi := &file_whatscli_proto_msgTypes[28]
+	mi := &file_whatscli_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2158,7 +2322,7 @@ func (x *ChatMessages) String() string {
 func (*ChatMessages) ProtoMessage() {}
 
 func (x *ChatMessages) ProtoReflect() protoreflect.Message {
-	mi := &file_whatscli_proto_msgTypes[28]
+	mi := &file_whatscli_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2171,7 +2335,7 @@ func (x *ChatMessages) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChatMessages.ProtoReflect.Descriptor instead.
 func (*ChatMessages) Descriptor() ([]byte, []int) {
-	return file_whatscli_proto_rawDescGZIP(), []int{28}
+	return file_whatscli_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *ChatMessages) GetChatId() string {
@@ -2197,7 +2361,7 @@ type NewMessage struct {
 
 func (x *NewMessage) Reset() {
 	*x = NewMessage{}
-	mi := &file_whatscli_proto_msgTypes[29]
+	mi := &file_whatscli_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2209,7 +2373,7 @@ func (x *NewMessage) String() string {
 func (*NewMessage) ProtoMessage() {}
 
 func (x *NewMessage) ProtoReflect() protoreflect.Message {
-	mi := &file_whatscli_proto_msgTypes[29]
+	mi := &file_whatscli_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2222,7 +2386,7 @@ func (x *NewMessage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NewMessage.ProtoReflect.Descriptor instead.
 func (*NewMessage) Descriptor() ([]byte, []int) {
-	return file_whatscli_proto_rawDescGZIP(), []int{29}
+	return file_whatscli_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *NewMessage) GetMessage() *MessageProto {
@@ -2242,7 +2406,7 @@ type NewTranslation struct {
 
 func (x *NewTranslation) Reset() {
 	*x = NewTranslation{}
-	mi := &file_whatscli_proto_msgTypes[30]
+	mi := &file_whatscli_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2254,7 +2418,7 @@ func (x *NewTranslation) String() string {
 func (*NewTranslation) ProtoMessage() {}
 
 func (x *NewTranslation) ProtoReflect() protoreflect.Message {
-	mi := &file_whatscli_proto_msgTypes[30]
+	mi := &file_whatscli_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2267,7 +2431,7 @@ func (x *NewTranslation) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NewTranslation.ProtoReflect.Descriptor instead.
 func (*NewTranslation) Descriptor() ([]byte, []int) {
-	return file_whatscli_proto_rawDescGZIP(), []int{30}
+	return file_whatscli_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *NewTranslation) GetMessageId() string {
@@ -2294,7 +2458,7 @@ type NewTranscription struct {
 
 func (x *NewTranscription) Reset() {
 	*x = NewTranscription{}
-	mi := &file_whatscli_proto_msgTypes[31]
+	mi := &file_whatscli_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2306,7 +2470,7 @@ func (x *NewTranscription) String() string {
 func (*NewTranscription) ProtoMessage() {}
 
 func (x *NewTranscription) ProtoReflect() protoreflect.Message {
-	mi := &file_whatscli_proto_msgTypes[31]
+	mi := &file_whatscli_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2319,7 +2483,7 @@ func (x *NewTranscription) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NewTranscription.ProtoReflect.Descriptor instead.
 func (*NewTranscription) Descriptor() ([]byte, []int) {
-	return file_whatscli_proto_rawDescGZIP(), []int{31}
+	return file_whatscli_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *NewTranscription) GetMessageId() string {
@@ -2349,7 +2513,7 @@ type StatusUpdate struct {
 
 func (x *StatusUpdate) Reset() {
 	*x = StatusUpdate{}
-	mi := &file_whatscli_proto_msgTypes[32]
+	mi := &file_whatscli_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2361,7 +2525,7 @@ func (x *StatusUpdate) String() string {
 func (*StatusUpdate) ProtoMessage() {}
 
 func (x *StatusUpdate) ProtoReflect() protoreflect.Message {
-	mi := &file_whatscli_proto_msgTypes[32]
+	mi := &file_whatscli_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2374,7 +2538,7 @@ func (x *StatusUpdate) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StatusUpdate.ProtoReflect.Descriptor instead.
 func (*StatusUpdate) Descriptor() ([]byte, []int) {
-	return file_whatscli_proto_rawDescGZIP(), []int{32}
+	return file_whatscli_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *StatusUpdate) GetBatteryCharge() int32 {
@@ -2421,7 +2585,7 @@ type ErrorEvent struct {
 
 func (x *ErrorEvent) Reset() {
 	*x = ErrorEvent{}
-	mi := &file_whatscli_proto_msgTypes[33]
+	mi := &file_whatscli_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2433,7 +2597,7 @@ func (x *ErrorEvent) String() string {
 func (*ErrorEvent) ProtoMessage() {}
 
 func (x *ErrorEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_whatscli_proto_msgTypes[33]
+	mi := &file_whatscli_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2446,7 +2610,7 @@ func (x *ErrorEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ErrorEvent.ProtoReflect.Descriptor instead.
 func (*ErrorEvent) Descriptor() ([]byte, []int) {
-	return file_whatscli_proto_rawDescGZIP(), []int{33}
+	return file_whatscli_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *ErrorEvent) GetText() string {
@@ -2465,7 +2629,7 @@ type InfoText struct {
 
 func (x *InfoText) Reset() {
 	*x = InfoText{}
-	mi := &file_whatscli_proto_msgTypes[34]
+	mi := &file_whatscli_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2477,7 +2641,7 @@ func (x *InfoText) String() string {
 func (*InfoText) ProtoMessage() {}
 
 func (x *InfoText) ProtoReflect() protoreflect.Message {
-	mi := &file_whatscli_proto_msgTypes[34]
+	mi := &file_whatscli_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2490,7 +2654,7 @@ func (x *InfoText) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InfoText.ProtoReflect.Descriptor instead.
 func (*InfoText) Descriptor() ([]byte, []int) {
-	return file_whatscli_proto_rawDescGZIP(), []int{34}
+	return file_whatscli_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *InfoText) GetText() string {
@@ -2510,7 +2674,7 @@ type FileReady struct {
 
 func (x *FileReady) Reset() {
 	*x = FileReady{}
-	mi := &file_whatscli_proto_msgTypes[35]
+	mi := &file_whatscli_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2522,7 +2686,7 @@ func (x *FileReady) String() string {
 func (*FileReady) ProtoMessage() {}
 
 func (x *FileReady) ProtoReflect() protoreflect.Message {
-	mi := &file_whatscli_proto_msgTypes[35]
+	mi := &file_whatscli_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2535,7 +2699,7 @@ func (x *FileReady) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FileReady.ProtoReflect.Descriptor instead.
 func (*FileReady) Descriptor() ([]byte, []int) {
-	return file_whatscli_proto_rawDescGZIP(), []int{35}
+	return file_whatscli_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *FileReady) GetMessageId() string {
@@ -2561,7 +2725,7 @@ type OpenFileRequest struct {
 
 func (x *OpenFileRequest) Reset() {
 	*x = OpenFileRequest{}
-	mi := &file_whatscli_proto_msgTypes[36]
+	mi := &file_whatscli_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2573,7 +2737,7 @@ func (x *OpenFileRequest) String() string {
 func (*OpenFileRequest) ProtoMessage() {}
 
 func (x *OpenFileRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_whatscli_proto_msgTypes[36]
+	mi := &file_whatscli_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2586,7 +2750,7 @@ func (x *OpenFileRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OpenFileRequest.ProtoReflect.Descriptor instead.
 func (*OpenFileRequest) Descriptor() ([]byte, []int) {
-	return file_whatscli_proto_rawDescGZIP(), []int{36}
+	return file_whatscli_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *OpenFileRequest) GetFilePath() string {
@@ -2607,7 +2771,7 @@ type ModelProgress struct {
 
 func (x *ModelProgress) Reset() {
 	*x = ModelProgress{}
-	mi := &file_whatscli_proto_msgTypes[37]
+	mi := &file_whatscli_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2619,7 +2783,7 @@ func (x *ModelProgress) String() string {
 func (*ModelProgress) ProtoMessage() {}
 
 func (x *ModelProgress) ProtoReflect() protoreflect.Message {
-	mi := &file_whatscli_proto_msgTypes[37]
+	mi := &file_whatscli_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2632,7 +2796,7 @@ func (x *ModelProgress) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ModelProgress.ProtoReflect.Descriptor instead.
 func (*ModelProgress) Descriptor() ([]byte, []int) {
-	return file_whatscli_proto_rawDescGZIP(), []int{37}
+	return file_whatscli_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *ModelProgress) GetModelName() string {
@@ -2665,7 +2829,7 @@ type ColorList struct {
 
 func (x *ColorList) Reset() {
 	*x = ColorList{}
-	mi := &file_whatscli_proto_msgTypes[38]
+	mi := &file_whatscli_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2677,7 +2841,7 @@ func (x *ColorList) String() string {
 func (*ColorList) ProtoMessage() {}
 
 func (x *ColorList) ProtoReflect() protoreflect.Message {
-	mi := &file_whatscli_proto_msgTypes[38]
+	mi := &file_whatscli_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2690,7 +2854,7 @@ func (x *ColorList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ColorList.ProtoReflect.Descriptor instead.
 func (*ColorList) Descriptor() ([]byte, []int) {
-	return file_whatscli_proto_rawDescGZIP(), []int{38}
+	return file_whatscli_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *ColorList) GetColors() []string {
@@ -2709,7 +2873,7 @@ type MediaRequest struct {
 
 func (x *MediaRequest) Reset() {
 	*x = MediaRequest{}
-	mi := &file_whatscli_proto_msgTypes[39]
+	mi := &file_whatscli_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2721,7 +2885,7 @@ func (x *MediaRequest) String() string {
 func (*MediaRequest) ProtoMessage() {}
 
 func (x *MediaRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_whatscli_proto_msgTypes[39]
+	mi := &file_whatscli_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2734,7 +2898,7 @@ func (x *MediaRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MediaRequest.ProtoReflect.Descriptor instead.
 func (*MediaRequest) Descriptor() ([]byte, []int) {
-	return file_whatscli_proto_rawDescGZIP(), []int{39}
+	return file_whatscli_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *MediaRequest) GetMessageId() string {
@@ -2755,7 +2919,7 @@ type MediaChunk struct {
 
 func (x *MediaChunk) Reset() {
 	*x = MediaChunk{}
-	mi := &file_whatscli_proto_msgTypes[40]
+	mi := &file_whatscli_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2767,7 +2931,7 @@ func (x *MediaChunk) String() string {
 func (*MediaChunk) ProtoMessage() {}
 
 func (x *MediaChunk) ProtoReflect() protoreflect.Message {
-	mi := &file_whatscli_proto_msgTypes[40]
+	mi := &file_whatscli_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2780,7 +2944,7 @@ func (x *MediaChunk) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MediaChunk.ProtoReflect.Descriptor instead.
 func (*MediaChunk) Descriptor() ([]byte, []int) {
-	return file_whatscli_proto_rawDescGZIP(), []int{40}
+	return file_whatscli_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *MediaChunk) GetData() []byte {
@@ -2816,7 +2980,7 @@ type AvatarRequest struct {
 
 func (x *AvatarRequest) Reset() {
 	*x = AvatarRequest{}
-	mi := &file_whatscli_proto_msgTypes[41]
+	mi := &file_whatscli_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2828,7 +2992,7 @@ func (x *AvatarRequest) String() string {
 func (*AvatarRequest) ProtoMessage() {}
 
 func (x *AvatarRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_whatscli_proto_msgTypes[41]
+	mi := &file_whatscli_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2841,7 +3005,7 @@ func (x *AvatarRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AvatarRequest.ProtoReflect.Descriptor instead.
 func (*AvatarRequest) Descriptor() ([]byte, []int) {
-	return file_whatscli_proto_rawDescGZIP(), []int{41}
+	return file_whatscli_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *AvatarRequest) GetChatId() string {
@@ -2868,7 +3032,7 @@ type AvatarResponse struct {
 
 func (x *AvatarResponse) Reset() {
 	*x = AvatarResponse{}
-	mi := &file_whatscli_proto_msgTypes[42]
+	mi := &file_whatscli_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2880,7 +3044,7 @@ func (x *AvatarResponse) String() string {
 func (*AvatarResponse) ProtoMessage() {}
 
 func (x *AvatarResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_whatscli_proto_msgTypes[42]
+	mi := &file_whatscli_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2893,7 +3057,7 @@ func (x *AvatarResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AvatarResponse.ProtoReflect.Descriptor instead.
 func (*AvatarResponse) Descriptor() ([]byte, []int) {
-	return file_whatscli_proto_rawDescGZIP(), []int{42}
+	return file_whatscli_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *AvatarResponse) GetData() []byte {
@@ -2925,7 +3089,7 @@ type LoginEvent struct {
 
 func (x *LoginEvent) Reset() {
 	*x = LoginEvent{}
-	mi := &file_whatscli_proto_msgTypes[43]
+	mi := &file_whatscli_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2937,7 +3101,7 @@ func (x *LoginEvent) String() string {
 func (*LoginEvent) ProtoMessage() {}
 
 func (x *LoginEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_whatscli_proto_msgTypes[43]
+	mi := &file_whatscli_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2950,7 +3114,7 @@ func (x *LoginEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LoginEvent.ProtoReflect.Descriptor instead.
 func (*LoginEvent) Descriptor() ([]byte, []int) {
-	return file_whatscli_proto_rawDescGZIP(), []int{43}
+	return file_whatscli_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *LoginEvent) GetEvent() isLoginEvent_Event {
@@ -3034,7 +3198,7 @@ type QrCode struct {
 
 func (x *QrCode) Reset() {
 	*x = QrCode{}
-	mi := &file_whatscli_proto_msgTypes[44]
+	mi := &file_whatscli_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3046,7 +3210,7 @@ func (x *QrCode) String() string {
 func (*QrCode) ProtoMessage() {}
 
 func (x *QrCode) ProtoReflect() protoreflect.Message {
-	mi := &file_whatscli_proto_msgTypes[44]
+	mi := &file_whatscli_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3059,7 +3223,7 @@ func (x *QrCode) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use QrCode.ProtoReflect.Descriptor instead.
 func (*QrCode) Descriptor() ([]byte, []int) {
-	return file_whatscli_proto_rawDescGZIP(), []int{44}
+	return file_whatscli_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *QrCode) GetPngData() []byte {
@@ -3084,7 +3248,7 @@ type LoginSuccess struct {
 
 func (x *LoginSuccess) Reset() {
 	*x = LoginSuccess{}
-	mi := &file_whatscli_proto_msgTypes[45]
+	mi := &file_whatscli_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3096,7 +3260,7 @@ func (x *LoginSuccess) String() string {
 func (*LoginSuccess) ProtoMessage() {}
 
 func (x *LoginSuccess) ProtoReflect() protoreflect.Message {
-	mi := &file_whatscli_proto_msgTypes[45]
+	mi := &file_whatscli_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3109,7 +3273,7 @@ func (x *LoginSuccess) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LoginSuccess.ProtoReflect.Descriptor instead.
 func (*LoginSuccess) Descriptor() ([]byte, []int) {
-	return file_whatscli_proto_rawDescGZIP(), []int{45}
+	return file_whatscli_proto_rawDescGZIP(), []int{46}
 }
 
 type LoginTimeout struct {
@@ -3120,7 +3284,7 @@ type LoginTimeout struct {
 
 func (x *LoginTimeout) Reset() {
 	*x = LoginTimeout{}
-	mi := &file_whatscli_proto_msgTypes[46]
+	mi := &file_whatscli_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3132,7 +3296,7 @@ func (x *LoginTimeout) String() string {
 func (*LoginTimeout) ProtoMessage() {}
 
 func (x *LoginTimeout) ProtoReflect() protoreflect.Message {
-	mi := &file_whatscli_proto_msgTypes[46]
+	mi := &file_whatscli_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3145,7 +3309,7 @@ func (x *LoginTimeout) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LoginTimeout.ProtoReflect.Descriptor instead.
 func (*LoginTimeout) Descriptor() ([]byte, []int) {
-	return file_whatscli_proto_rawDescGZIP(), []int{46}
+	return file_whatscli_proto_rawDescGZIP(), []int{47}
 }
 
 type LoginError struct {
@@ -3157,7 +3321,7 @@ type LoginError struct {
 
 func (x *LoginError) Reset() {
 	*x = LoginError{}
-	mi := &file_whatscli_proto_msgTypes[47]
+	mi := &file_whatscli_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3169,7 +3333,7 @@ func (x *LoginError) String() string {
 func (*LoginError) ProtoMessage() {}
 
 func (x *LoginError) ProtoReflect() protoreflect.Message {
-	mi := &file_whatscli_proto_msgTypes[47]
+	mi := &file_whatscli_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3182,7 +3346,7 @@ func (x *LoginError) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LoginError.ProtoReflect.Descriptor instead.
 func (*LoginError) Descriptor() ([]byte, []int) {
-	return file_whatscli_proto_rawDescGZIP(), []int{47}
+	return file_whatscli_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *LoginError) GetMessage() string {
@@ -3205,14 +3369,16 @@ type ChatProto struct {
 	// media kind, delivery ticks). Unset when the backend has no message for it.
 	Preview *MessageProto `protobuf:"bytes,8,opt,name=preview,proto3" json:"preview,omitempty"`
 	// Notifications are muted for this chat on the phone.
-	Muted         bool `protobuf:"varint,9,opt,name=muted,proto3" json:"muted,omitempty"`
+	Muted bool `protobuf:"varint,9,opt,name=muted,proto3" json:"muted,omitempty"`
+	// The contact is on the account's blocklist (1:1 chats only).
+	Blocked       bool `protobuf:"varint,10,opt,name=blocked,proto3" json:"blocked,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ChatProto) Reset() {
 	*x = ChatProto{}
-	mi := &file_whatscli_proto_msgTypes[48]
+	mi := &file_whatscli_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3224,7 +3390,7 @@ func (x *ChatProto) String() string {
 func (*ChatProto) ProtoMessage() {}
 
 func (x *ChatProto) ProtoReflect() protoreflect.Message {
-	mi := &file_whatscli_proto_msgTypes[48]
+	mi := &file_whatscli_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3237,7 +3403,7 @@ func (x *ChatProto) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChatProto.ProtoReflect.Descriptor instead.
 func (*ChatProto) Descriptor() ([]byte, []int) {
-	return file_whatscli_proto_rawDescGZIP(), []int{48}
+	return file_whatscli_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *ChatProto) GetId() string {
@@ -3303,6 +3469,13 @@ func (x *ChatProto) GetMuted() bool {
 	return false
 }
 
+func (x *ChatProto) GetBlocked() bool {
+	if x != nil {
+		return x.Blocked
+	}
+	return false
+}
+
 type MessageProto struct {
 	state                      protoimpl.MessageState `protogen:"open.v1"`
 	Id                         string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -3331,7 +3504,7 @@ type MessageProto struct {
 
 func (x *MessageProto) Reset() {
 	*x = MessageProto{}
-	mi := &file_whatscli_proto_msgTypes[49]
+	mi := &file_whatscli_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3343,7 +3516,7 @@ func (x *MessageProto) String() string {
 func (*MessageProto) ProtoMessage() {}
 
 func (x *MessageProto) ProtoReflect() protoreflect.Message {
-	mi := &file_whatscli_proto_msgTypes[49]
+	mi := &file_whatscli_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3356,7 +3529,7 @@ func (x *MessageProto) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MessageProto.ProtoReflect.Descriptor instead.
 func (*MessageProto) Descriptor() ([]byte, []int) {
-	return file_whatscli_proto_rawDescGZIP(), []int{49}
+	return file_whatscli_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *MessageProto) GetId() string {
@@ -3511,7 +3684,7 @@ type ReactionProto struct {
 
 func (x *ReactionProto) Reset() {
 	*x = ReactionProto{}
-	mi := &file_whatscli_proto_msgTypes[50]
+	mi := &file_whatscli_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3523,7 +3696,7 @@ func (x *ReactionProto) String() string {
 func (*ReactionProto) ProtoMessage() {}
 
 func (x *ReactionProto) ProtoReflect() protoreflect.Message {
-	mi := &file_whatscli_proto_msgTypes[50]
+	mi := &file_whatscli_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3536,7 +3709,7 @@ func (x *ReactionProto) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReactionProto.ProtoReflect.Descriptor instead.
 func (*ReactionProto) Descriptor() ([]byte, []int) {
-	return file_whatscli_proto_rawDescGZIP(), []int{50}
+	return file_whatscli_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *ReactionProto) GetSenderId() string {
@@ -3564,7 +3737,7 @@ type PollOptionProto struct {
 
 func (x *PollOptionProto) Reset() {
 	*x = PollOptionProto{}
-	mi := &file_whatscli_proto_msgTypes[51]
+	mi := &file_whatscli_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3576,7 +3749,7 @@ func (x *PollOptionProto) String() string {
 func (*PollOptionProto) ProtoMessage() {}
 
 func (x *PollOptionProto) ProtoReflect() protoreflect.Message {
-	mi := &file_whatscli_proto_msgTypes[51]
+	mi := &file_whatscli_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3589,7 +3762,7 @@ func (x *PollOptionProto) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PollOptionProto.ProtoReflect.Descriptor instead.
 func (*PollOptionProto) Descriptor() ([]byte, []int) {
-	return file_whatscli_proto_rawDescGZIP(), []int{51}
+	return file_whatscli_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *PollOptionProto) GetText() string {
@@ -3617,8 +3790,7 @@ var File_whatscli_proto protoreflect.FileDescriptor
 
 const file_whatscli_proto_rawDesc = "" +
 	"\n" +
-	"\x0ewhatscli.proto\x12\bwhatscli\"\xeb\n" +
-	"\n" +
+	"\x0ewhatscli.proto\x12\bwhatscli\"\xa4\v\n" +
 	"\rClientMessage\x12:\n" +
 	"\thandshake\x18\x01 \x01(\v2\x1a.whatscli.ConnectHandshakeH\x00R\thandshake\x127\n" +
 	"\vselect_chat\x18\x02 \x01(\v2\x14.whatscli.SelectChatH\x00R\n" +
@@ -3656,8 +3828,34 @@ const file_whatscli_proto_rawDesc = "" +
 	"send_video\x18\x16 \x01(\v2\x1a.whatscli.SendVideoCommandH\x00R\tsendVideo\x12;\n" +
 	"\n" +
 	"send_audio\x18\x17 \x01(\v2\x1a.whatscli.SendAudioCommandH\x00R\tsendAudio\x12C\n" +
-	"\x0fforce_translate\x18\x18 \x01(\v2\x18.whatscli.ForceTranslateH\x00R\x0eforceTranslateB\x05\n" +
-	"\x03msg\"\x83\x01\n" +
+	"\x0fforce_translate\x18\x18 \x01(\v2\x18.whatscli.ForceTranslateH\x00R\x0eforceTranslate\x127\n" +
+	"\vchat_action\x18\x19 \x01(\v2\x14.whatscli.ChatActionH\x00R\n" +
+	"chatActionB\x05\n" +
+	"\x03msg\"\xc6\x02\n" +
+	"\n" +
+	"ChatAction\x12\x17\n" +
+	"\achat_id\x18\x01 \x01(\tR\x06chatId\x123\n" +
+	"\x06action\x18\x02 \x01(\x0e2\x1b.whatscli.ChatAction.ActionR\x06action\x12!\n" +
+	"\fmute_seconds\x18\x03 \x01(\x03R\vmuteSeconds\x12\x12\n" +
+	"\x04path\x18\x04 \x01(\tR\x04path\"\xb2\x01\n" +
+	"\x06Action\x12\x16\n" +
+	"\x12ACTION_UNSPECIFIED\x10\x00\x12\v\n" +
+	"\aARCHIVE\x10\x01\x12\r\n" +
+	"\tUNARCHIVE\x10\x02\x12\a\n" +
+	"\x03PIN\x10\x03\x12\t\n" +
+	"\x05UNPIN\x10\x04\x12\b\n" +
+	"\x04MUTE\x10\x05\x12\n" +
+	"\n" +
+	"\x06UNMUTE\x10\x06\x12\t\n" +
+	"\x05BLOCK\x10\a\x12\v\n" +
+	"\aUNBLOCK\x10\b\x12\t\n" +
+	"\x05CLEAR\x10\t\x12\n" +
+	"\n" +
+	"\x06DELETE\x10\n" +
+	"\x12\n" +
+	"\n" +
+	"\x06EXPORT\x10\v\x12\x0f\n" +
+	"\vLEAVE_GROUP\x10\f\"\x83\x01\n" +
 	"\x10ConnectHandshake\x12#\n" +
 	"\rviewport_rows\x18\x01 \x01(\x05R\fviewportRows\x12#\n" +
 	"\rviewport_cols\x18\x02 \x01(\x05R\fviewportCols\x12%\n" +
@@ -3826,7 +4024,7 @@ const file_whatscli_proto_rawDesc = "" +
 	"\fLoginTimeout\"&\n" +
 	"\n" +
 	"LoginError\x12\x18\n" +
-	"\amessage\x18\x01 \x01(\tR\amessage\"\x81\x02\n" +
+	"\amessage\x18\x01 \x01(\tR\amessage\"\x9b\x02\n" +
 	"\tChatProto\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x19\n" +
 	"\bis_group\x18\x02 \x01(\bR\aisGroup\x12\x12\n" +
@@ -3836,7 +4034,9 @@ const file_whatscli_proto_rawDesc = "" +
 	"\barchived\x18\x06 \x01(\bR\barchived\x12\x16\n" +
 	"\x06pinned\x18\a \x01(\bR\x06pinned\x120\n" +
 	"\apreview\x18\b \x01(\v2\x16.whatscli.MessageProtoR\apreview\x12\x14\n" +
-	"\x05muted\x18\t \x01(\bR\x05muted\"\xc6\x05\n" +
+	"\x05muted\x18\t \x01(\bR\x05muted\x12\x18\n" +
+	"\ablocked\x18\n" +
+	" \x01(\bR\ablocked\"\xc6\x05\n" +
 	"\fMessageProto\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +
 	"\achat_id\x18\x02 \x01(\tR\x06chatId\x12\x1b\n" +
@@ -3901,133 +4101,137 @@ func file_whatscli_proto_rawDescGZIP() []byte {
 	return file_whatscli_proto_rawDescData
 }
 
-var file_whatscli_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
-var file_whatscli_proto_msgTypes = make([]protoimpl.MessageInfo, 52)
+var file_whatscli_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
+var file_whatscli_proto_msgTypes = make([]protoimpl.MessageInfo, 53)
 var file_whatscli_proto_goTypes = []any{
 	(MessageKind)(0),            // 0: whatscli.MessageKind
 	(MessageStatus)(0),          // 1: whatscli.MessageStatus
-	(SelectChat_Intent)(0),      // 2: whatscli.SelectChat.Intent
-	(GroupMember_Action)(0),     // 3: whatscli.GroupMember.Action
-	(*ClientMessage)(nil),       // 4: whatscli.ClientMessage
-	(*ConnectHandshake)(nil),    // 5: whatscli.ConnectHandshake
-	(*SelectChat)(nil),          // 6: whatscli.SelectChat
-	(*RequestBacklog)(nil),      // 7: whatscli.RequestBacklog
-	(*SendText)(nil),            // 8: whatscli.SendText
-	(*SendMedia)(nil),           // 9: whatscli.SendMedia
-	(*MarkRead)(nil),            // 10: whatscli.MarkRead
-	(*MarkUnread)(nil),          // 11: whatscli.MarkUnread
-	(*LoginRequest)(nil),        // 12: whatscli.LoginRequest
-	(*DisconnectRequest)(nil),   // 13: whatscli.DisconnectRequest
-	(*LogoutRequest)(nil),       // 14: whatscli.LogoutRequest
-	(*DownloadMedia)(nil),       // 15: whatscli.DownloadMedia
-	(*OpenMedia)(nil),           // 16: whatscli.OpenMedia
-	(*ShowMedia)(nil),           // 17: whatscli.ShowMedia
-	(*RevokeMessage)(nil),       // 18: whatscli.RevokeMessage
-	(*LeaveGroup)(nil),          // 19: whatscli.LeaveGroup
-	(*CreateGroup)(nil),         // 20: whatscli.CreateGroup
-	(*GroupMember)(nil),         // 21: whatscli.GroupMember
-	(*SetSubject)(nil),          // 22: whatscli.SetSubject
-	(*GetInfo)(nil),             // 23: whatscli.GetInfo
-	(*GetUrl)(nil),              // 24: whatscli.GetUrl
-	(*ForceTranslate)(nil),      // 25: whatscli.ForceTranslate
-	(*SendImageCommand)(nil),    // 26: whatscli.SendImageCommand
-	(*SendVideoCommand)(nil),    // 27: whatscli.SendVideoCommand
-	(*SendAudioCommand)(nil),    // 28: whatscli.SendAudioCommand
-	(*ServerEvent)(nil),         // 29: whatscli.ServerEvent
-	(*MessageStatusUpdate)(nil), // 30: whatscli.MessageStatusUpdate
-	(*ChatList)(nil),            // 31: whatscli.ChatList
-	(*ChatMessages)(nil),        // 32: whatscli.ChatMessages
-	(*NewMessage)(nil),          // 33: whatscli.NewMessage
-	(*NewTranslation)(nil),      // 34: whatscli.NewTranslation
-	(*NewTranscription)(nil),    // 35: whatscli.NewTranscription
-	(*StatusUpdate)(nil),        // 36: whatscli.StatusUpdate
-	(*ErrorEvent)(nil),          // 37: whatscli.ErrorEvent
-	(*InfoText)(nil),            // 38: whatscli.InfoText
-	(*FileReady)(nil),           // 39: whatscli.FileReady
-	(*OpenFileRequest)(nil),     // 40: whatscli.OpenFileRequest
-	(*ModelProgress)(nil),       // 41: whatscli.ModelProgress
-	(*ColorList)(nil),           // 42: whatscli.ColorList
-	(*MediaRequest)(nil),        // 43: whatscli.MediaRequest
-	(*MediaChunk)(nil),          // 44: whatscli.MediaChunk
-	(*AvatarRequest)(nil),       // 45: whatscli.AvatarRequest
-	(*AvatarResponse)(nil),      // 46: whatscli.AvatarResponse
-	(*LoginEvent)(nil),          // 47: whatscli.LoginEvent
-	(*QrCode)(nil),              // 48: whatscli.QrCode
-	(*LoginSuccess)(nil),        // 49: whatscli.LoginSuccess
-	(*LoginTimeout)(nil),        // 50: whatscli.LoginTimeout
-	(*LoginError)(nil),          // 51: whatscli.LoginError
-	(*ChatProto)(nil),           // 52: whatscli.ChatProto
-	(*MessageProto)(nil),        // 53: whatscli.MessageProto
-	(*ReactionProto)(nil),       // 54: whatscli.ReactionProto
-	(*PollOptionProto)(nil),     // 55: whatscli.PollOptionProto
+	(ChatAction_Action)(0),      // 2: whatscli.ChatAction.Action
+	(SelectChat_Intent)(0),      // 3: whatscli.SelectChat.Intent
+	(GroupMember_Action)(0),     // 4: whatscli.GroupMember.Action
+	(*ClientMessage)(nil),       // 5: whatscli.ClientMessage
+	(*ChatAction)(nil),          // 6: whatscli.ChatAction
+	(*ConnectHandshake)(nil),    // 7: whatscli.ConnectHandshake
+	(*SelectChat)(nil),          // 8: whatscli.SelectChat
+	(*RequestBacklog)(nil),      // 9: whatscli.RequestBacklog
+	(*SendText)(nil),            // 10: whatscli.SendText
+	(*SendMedia)(nil),           // 11: whatscli.SendMedia
+	(*MarkRead)(nil),            // 12: whatscli.MarkRead
+	(*MarkUnread)(nil),          // 13: whatscli.MarkUnread
+	(*LoginRequest)(nil),        // 14: whatscli.LoginRequest
+	(*DisconnectRequest)(nil),   // 15: whatscli.DisconnectRequest
+	(*LogoutRequest)(nil),       // 16: whatscli.LogoutRequest
+	(*DownloadMedia)(nil),       // 17: whatscli.DownloadMedia
+	(*OpenMedia)(nil),           // 18: whatscli.OpenMedia
+	(*ShowMedia)(nil),           // 19: whatscli.ShowMedia
+	(*RevokeMessage)(nil),       // 20: whatscli.RevokeMessage
+	(*LeaveGroup)(nil),          // 21: whatscli.LeaveGroup
+	(*CreateGroup)(nil),         // 22: whatscli.CreateGroup
+	(*GroupMember)(nil),         // 23: whatscli.GroupMember
+	(*SetSubject)(nil),          // 24: whatscli.SetSubject
+	(*GetInfo)(nil),             // 25: whatscli.GetInfo
+	(*GetUrl)(nil),              // 26: whatscli.GetUrl
+	(*ForceTranslate)(nil),      // 27: whatscli.ForceTranslate
+	(*SendImageCommand)(nil),    // 28: whatscli.SendImageCommand
+	(*SendVideoCommand)(nil),    // 29: whatscli.SendVideoCommand
+	(*SendAudioCommand)(nil),    // 30: whatscli.SendAudioCommand
+	(*ServerEvent)(nil),         // 31: whatscli.ServerEvent
+	(*MessageStatusUpdate)(nil), // 32: whatscli.MessageStatusUpdate
+	(*ChatList)(nil),            // 33: whatscli.ChatList
+	(*ChatMessages)(nil),        // 34: whatscli.ChatMessages
+	(*NewMessage)(nil),          // 35: whatscli.NewMessage
+	(*NewTranslation)(nil),      // 36: whatscli.NewTranslation
+	(*NewTranscription)(nil),    // 37: whatscli.NewTranscription
+	(*StatusUpdate)(nil),        // 38: whatscli.StatusUpdate
+	(*ErrorEvent)(nil),          // 39: whatscli.ErrorEvent
+	(*InfoText)(nil),            // 40: whatscli.InfoText
+	(*FileReady)(nil),           // 41: whatscli.FileReady
+	(*OpenFileRequest)(nil),     // 42: whatscli.OpenFileRequest
+	(*ModelProgress)(nil),       // 43: whatscli.ModelProgress
+	(*ColorList)(nil),           // 44: whatscli.ColorList
+	(*MediaRequest)(nil),        // 45: whatscli.MediaRequest
+	(*MediaChunk)(nil),          // 46: whatscli.MediaChunk
+	(*AvatarRequest)(nil),       // 47: whatscli.AvatarRequest
+	(*AvatarResponse)(nil),      // 48: whatscli.AvatarResponse
+	(*LoginEvent)(nil),          // 49: whatscli.LoginEvent
+	(*QrCode)(nil),              // 50: whatscli.QrCode
+	(*LoginSuccess)(nil),        // 51: whatscli.LoginSuccess
+	(*LoginTimeout)(nil),        // 52: whatscli.LoginTimeout
+	(*LoginError)(nil),          // 53: whatscli.LoginError
+	(*ChatProto)(nil),           // 54: whatscli.ChatProto
+	(*MessageProto)(nil),        // 55: whatscli.MessageProto
+	(*ReactionProto)(nil),       // 56: whatscli.ReactionProto
+	(*PollOptionProto)(nil),     // 57: whatscli.PollOptionProto
 }
 var file_whatscli_proto_depIdxs = []int32{
-	5,  // 0: whatscli.ClientMessage.handshake:type_name -> whatscli.ConnectHandshake
-	6,  // 1: whatscli.ClientMessage.select_chat:type_name -> whatscli.SelectChat
-	7,  // 2: whatscli.ClientMessage.request_backlog:type_name -> whatscli.RequestBacklog
-	8,  // 3: whatscli.ClientMessage.send_text:type_name -> whatscli.SendText
-	9,  // 4: whatscli.ClientMessage.send_media:type_name -> whatscli.SendMedia
-	10, // 5: whatscli.ClientMessage.mark_read:type_name -> whatscli.MarkRead
-	11, // 6: whatscli.ClientMessage.mark_unread:type_name -> whatscli.MarkUnread
-	12, // 7: whatscli.ClientMessage.login:type_name -> whatscli.LoginRequest
-	13, // 8: whatscli.ClientMessage.disconnect:type_name -> whatscli.DisconnectRequest
-	14, // 9: whatscli.ClientMessage.logout:type_name -> whatscli.LogoutRequest
-	15, // 10: whatscli.ClientMessage.download_media:type_name -> whatscli.DownloadMedia
-	16, // 11: whatscli.ClientMessage.open_media:type_name -> whatscli.OpenMedia
-	18, // 12: whatscli.ClientMessage.revoke:type_name -> whatscli.RevokeMessage
-	19, // 13: whatscli.ClientMessage.leave_group:type_name -> whatscli.LeaveGroup
-	20, // 14: whatscli.ClientMessage.create_group:type_name -> whatscli.CreateGroup
-	21, // 15: whatscli.ClientMessage.group_member:type_name -> whatscli.GroupMember
-	22, // 16: whatscli.ClientMessage.set_subject:type_name -> whatscli.SetSubject
-	23, // 17: whatscli.ClientMessage.get_info:type_name -> whatscli.GetInfo
-	24, // 18: whatscli.ClientMessage.get_url:type_name -> whatscli.GetUrl
-	17, // 19: whatscli.ClientMessage.show_media:type_name -> whatscli.ShowMedia
-	26, // 20: whatscli.ClientMessage.send_image:type_name -> whatscli.SendImageCommand
-	27, // 21: whatscli.ClientMessage.send_video:type_name -> whatscli.SendVideoCommand
-	28, // 22: whatscli.ClientMessage.send_audio:type_name -> whatscli.SendAudioCommand
-	25, // 23: whatscli.ClientMessage.force_translate:type_name -> whatscli.ForceTranslate
-	2,  // 24: whatscli.SelectChat.intent:type_name -> whatscli.SelectChat.Intent
-	0,  // 25: whatscli.SendMedia.kind:type_name -> whatscli.MessageKind
-	3,  // 26: whatscli.GroupMember.action:type_name -> whatscli.GroupMember.Action
-	31, // 27: whatscli.ServerEvent.chat_list:type_name -> whatscli.ChatList
-	32, // 28: whatscli.ServerEvent.chat_messages:type_name -> whatscli.ChatMessages
-	33, // 29: whatscli.ServerEvent.new_message:type_name -> whatscli.NewMessage
-	34, // 30: whatscli.ServerEvent.new_translation:type_name -> whatscli.NewTranslation
-	35, // 31: whatscli.ServerEvent.new_transcription:type_name -> whatscli.NewTranscription
-	36, // 32: whatscli.ServerEvent.status_update:type_name -> whatscli.StatusUpdate
-	37, // 33: whatscli.ServerEvent.error_event:type_name -> whatscli.ErrorEvent
-	38, // 34: whatscli.ServerEvent.info_text:type_name -> whatscli.InfoText
-	39, // 35: whatscli.ServerEvent.file_ready:type_name -> whatscli.FileReady
-	40, // 36: whatscli.ServerEvent.open_file:type_name -> whatscli.OpenFileRequest
-	41, // 37: whatscli.ServerEvent.model_progress:type_name -> whatscli.ModelProgress
-	42, // 38: whatscli.ServerEvent.color_list:type_name -> whatscli.ColorList
-	30, // 39: whatscli.ServerEvent.message_status:type_name -> whatscli.MessageStatusUpdate
-	1,  // 40: whatscli.MessageStatusUpdate.status:type_name -> whatscli.MessageStatus
-	52, // 41: whatscli.ChatList.chats:type_name -> whatscli.ChatProto
-	53, // 42: whatscli.ChatMessages.messages:type_name -> whatscli.MessageProto
-	53, // 43: whatscli.NewMessage.message:type_name -> whatscli.MessageProto
-	48, // 44: whatscli.LoginEvent.qr_code:type_name -> whatscli.QrCode
-	49, // 45: whatscli.LoginEvent.success:type_name -> whatscli.LoginSuccess
-	50, // 46: whatscli.LoginEvent.timeout:type_name -> whatscli.LoginTimeout
-	51, // 47: whatscli.LoginEvent.error:type_name -> whatscli.LoginError
-	53, // 48: whatscli.ChatProto.preview:type_name -> whatscli.MessageProto
-	0,  // 49: whatscli.MessageProto.kind:type_name -> whatscli.MessageKind
-	1,  // 50: whatscli.MessageProto.status:type_name -> whatscli.MessageStatus
-	54, // 51: whatscli.MessageProto.reactions:type_name -> whatscli.ReactionProto
-	55, // 52: whatscli.MessageProto.poll_options:type_name -> whatscli.PollOptionProto
-	4,  // 53: whatscli.WhatsCLI.EventStream:input_type -> whatscli.ClientMessage
-	43, // 54: whatscli.WhatsCLI.GetMedia:input_type -> whatscli.MediaRequest
-	45, // 55: whatscli.WhatsCLI.GetAvatar:input_type -> whatscli.AvatarRequest
-	12, // 56: whatscli.WhatsCLI.Login:input_type -> whatscli.LoginRequest
-	29, // 57: whatscli.WhatsCLI.EventStream:output_type -> whatscli.ServerEvent
-	44, // 58: whatscli.WhatsCLI.GetMedia:output_type -> whatscli.MediaChunk
-	46, // 59: whatscli.WhatsCLI.GetAvatar:output_type -> whatscli.AvatarResponse
-	47, // 60: whatscli.WhatsCLI.Login:output_type -> whatscli.LoginEvent
-	57, // [57:61] is the sub-list for method output_type
-	53, // [53:57] is the sub-list for method input_type
-	53, // [53:53] is the sub-list for extension type_name
-	53, // [53:53] is the sub-list for extension extendee
-	0,  // [0:53] is the sub-list for field type_name
+	7,  // 0: whatscli.ClientMessage.handshake:type_name -> whatscli.ConnectHandshake
+	8,  // 1: whatscli.ClientMessage.select_chat:type_name -> whatscli.SelectChat
+	9,  // 2: whatscli.ClientMessage.request_backlog:type_name -> whatscli.RequestBacklog
+	10, // 3: whatscli.ClientMessage.send_text:type_name -> whatscli.SendText
+	11, // 4: whatscli.ClientMessage.send_media:type_name -> whatscli.SendMedia
+	12, // 5: whatscli.ClientMessage.mark_read:type_name -> whatscli.MarkRead
+	13, // 6: whatscli.ClientMessage.mark_unread:type_name -> whatscli.MarkUnread
+	14, // 7: whatscli.ClientMessage.login:type_name -> whatscli.LoginRequest
+	15, // 8: whatscli.ClientMessage.disconnect:type_name -> whatscli.DisconnectRequest
+	16, // 9: whatscli.ClientMessage.logout:type_name -> whatscli.LogoutRequest
+	17, // 10: whatscli.ClientMessage.download_media:type_name -> whatscli.DownloadMedia
+	18, // 11: whatscli.ClientMessage.open_media:type_name -> whatscli.OpenMedia
+	20, // 12: whatscli.ClientMessage.revoke:type_name -> whatscli.RevokeMessage
+	21, // 13: whatscli.ClientMessage.leave_group:type_name -> whatscli.LeaveGroup
+	22, // 14: whatscli.ClientMessage.create_group:type_name -> whatscli.CreateGroup
+	23, // 15: whatscli.ClientMessage.group_member:type_name -> whatscli.GroupMember
+	24, // 16: whatscli.ClientMessage.set_subject:type_name -> whatscli.SetSubject
+	25, // 17: whatscli.ClientMessage.get_info:type_name -> whatscli.GetInfo
+	26, // 18: whatscli.ClientMessage.get_url:type_name -> whatscli.GetUrl
+	19, // 19: whatscli.ClientMessage.show_media:type_name -> whatscli.ShowMedia
+	28, // 20: whatscli.ClientMessage.send_image:type_name -> whatscli.SendImageCommand
+	29, // 21: whatscli.ClientMessage.send_video:type_name -> whatscli.SendVideoCommand
+	30, // 22: whatscli.ClientMessage.send_audio:type_name -> whatscli.SendAudioCommand
+	27, // 23: whatscli.ClientMessage.force_translate:type_name -> whatscli.ForceTranslate
+	6,  // 24: whatscli.ClientMessage.chat_action:type_name -> whatscli.ChatAction
+	2,  // 25: whatscli.ChatAction.action:type_name -> whatscli.ChatAction.Action
+	3,  // 26: whatscli.SelectChat.intent:type_name -> whatscli.SelectChat.Intent
+	0,  // 27: whatscli.SendMedia.kind:type_name -> whatscli.MessageKind
+	4,  // 28: whatscli.GroupMember.action:type_name -> whatscli.GroupMember.Action
+	33, // 29: whatscli.ServerEvent.chat_list:type_name -> whatscli.ChatList
+	34, // 30: whatscli.ServerEvent.chat_messages:type_name -> whatscli.ChatMessages
+	35, // 31: whatscli.ServerEvent.new_message:type_name -> whatscli.NewMessage
+	36, // 32: whatscli.ServerEvent.new_translation:type_name -> whatscli.NewTranslation
+	37, // 33: whatscli.ServerEvent.new_transcription:type_name -> whatscli.NewTranscription
+	38, // 34: whatscli.ServerEvent.status_update:type_name -> whatscli.StatusUpdate
+	39, // 35: whatscli.ServerEvent.error_event:type_name -> whatscli.ErrorEvent
+	40, // 36: whatscli.ServerEvent.info_text:type_name -> whatscli.InfoText
+	41, // 37: whatscli.ServerEvent.file_ready:type_name -> whatscli.FileReady
+	42, // 38: whatscli.ServerEvent.open_file:type_name -> whatscli.OpenFileRequest
+	43, // 39: whatscli.ServerEvent.model_progress:type_name -> whatscli.ModelProgress
+	44, // 40: whatscli.ServerEvent.color_list:type_name -> whatscli.ColorList
+	32, // 41: whatscli.ServerEvent.message_status:type_name -> whatscli.MessageStatusUpdate
+	1,  // 42: whatscli.MessageStatusUpdate.status:type_name -> whatscli.MessageStatus
+	54, // 43: whatscli.ChatList.chats:type_name -> whatscli.ChatProto
+	55, // 44: whatscli.ChatMessages.messages:type_name -> whatscli.MessageProto
+	55, // 45: whatscli.NewMessage.message:type_name -> whatscli.MessageProto
+	50, // 46: whatscli.LoginEvent.qr_code:type_name -> whatscli.QrCode
+	51, // 47: whatscli.LoginEvent.success:type_name -> whatscli.LoginSuccess
+	52, // 48: whatscli.LoginEvent.timeout:type_name -> whatscli.LoginTimeout
+	53, // 49: whatscli.LoginEvent.error:type_name -> whatscli.LoginError
+	55, // 50: whatscli.ChatProto.preview:type_name -> whatscli.MessageProto
+	0,  // 51: whatscli.MessageProto.kind:type_name -> whatscli.MessageKind
+	1,  // 52: whatscli.MessageProto.status:type_name -> whatscli.MessageStatus
+	56, // 53: whatscli.MessageProto.reactions:type_name -> whatscli.ReactionProto
+	57, // 54: whatscli.MessageProto.poll_options:type_name -> whatscli.PollOptionProto
+	5,  // 55: whatscli.WhatsCLI.EventStream:input_type -> whatscli.ClientMessage
+	45, // 56: whatscli.WhatsCLI.GetMedia:input_type -> whatscli.MediaRequest
+	47, // 57: whatscli.WhatsCLI.GetAvatar:input_type -> whatscli.AvatarRequest
+	14, // 58: whatscli.WhatsCLI.Login:input_type -> whatscli.LoginRequest
+	31, // 59: whatscli.WhatsCLI.EventStream:output_type -> whatscli.ServerEvent
+	46, // 60: whatscli.WhatsCLI.GetMedia:output_type -> whatscli.MediaChunk
+	48, // 61: whatscli.WhatsCLI.GetAvatar:output_type -> whatscli.AvatarResponse
+	49, // 62: whatscli.WhatsCLI.Login:output_type -> whatscli.LoginEvent
+	59, // [59:63] is the sub-list for method output_type
+	55, // [55:59] is the sub-list for method input_type
+	55, // [55:55] is the sub-list for extension type_name
+	55, // [55:55] is the sub-list for extension extendee
+	0,  // [0:55] is the sub-list for field type_name
 }
 
 func init() { file_whatscli_proto_init() }
@@ -4060,8 +4264,9 @@ func file_whatscli_proto_init() {
 		(*ClientMessage_SendVideo)(nil),
 		(*ClientMessage_SendAudio)(nil),
 		(*ClientMessage_ForceTranslate)(nil),
+		(*ClientMessage_ChatAction)(nil),
 	}
-	file_whatscli_proto_msgTypes[25].OneofWrappers = []any{
+	file_whatscli_proto_msgTypes[26].OneofWrappers = []any{
 		(*ServerEvent_ChatList)(nil),
 		(*ServerEvent_ChatMessages)(nil),
 		(*ServerEvent_NewMessage)(nil),
@@ -4076,7 +4281,7 @@ func file_whatscli_proto_init() {
 		(*ServerEvent_ColorList)(nil),
 		(*ServerEvent_MessageStatus)(nil),
 	}
-	file_whatscli_proto_msgTypes[43].OneofWrappers = []any{
+	file_whatscli_proto_msgTypes[44].OneofWrappers = []any{
 		(*LoginEvent_QrCode)(nil),
 		(*LoginEvent_Success)(nil),
 		(*LoginEvent_Timeout)(nil),
@@ -4087,8 +4292,8 @@ func file_whatscli_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_whatscli_proto_rawDesc), len(file_whatscli_proto_rawDesc)),
-			NumEnums:      4,
-			NumMessages:   52,
+			NumEnums:      5,
+			NumMessages:   53,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

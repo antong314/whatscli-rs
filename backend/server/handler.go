@@ -398,6 +398,7 @@ func chatToProto(c messages.Chat) *pb.ChatProto {
 		Archived:    c.Archived,
 		Pinned:      c.Pinned,
 		Muted:       c.Muted,
+		Blocked:     c.Blocked,
 	}
 	if c.Preview != nil {
 		preview := *c.Preview

@@ -187,6 +187,7 @@ type Chat struct {
 	// Muted and Preview are filled in by GetChatIds for the chat list; they
 	// are not persisted in the chat cache.
 	Muted   bool
+	Blocked bool
 	Preview *Message
 }
 

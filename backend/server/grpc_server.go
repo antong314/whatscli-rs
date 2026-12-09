@@ -7,6 +7,7 @@ import (
 	"hash/fnv"
 	"io"
 	"os"
+	"strconv"
 	"time"
 
 	pb "github.com/antong314/whatscli-rs/backend/gen/pb"
@@ -290,9 +291,21 @@ func (s *WhatsCLIServer) handleClientMessage(msg *pb.ClientMessage) {
 		cmd = messages.Command{Name: commandNameForMediaKind(m.SendMedia.Kind), Params: []string{m.SendMedia.FilePath}}
 
 	case *pb.ClientMessage_MarkRead:
-		cmd = messages.Command{Name: "read"}
+		cmd = messages.Command{Name: "read", Params: []string{m.MarkRead.GetChatId()}}
 	case *pb.ClientMessage_MarkUnread:
-		cmd = messages.Command{Name: "unread"}
+		cmd = messages.Command{Name: "unread", Params: []string{m.MarkUnread.GetChatId()}}
+	case *pb.ClientMessage_ChatAction:
+		name, ok := chatActionNames[m.ChatAction.GetAction()]
+		if !ok {
+			fmt.Printf("unhandled chat action: %v\n", m.ChatAction.GetAction())
+			return
+		}
+		cmd = messages.Command{Name: "chataction", Params: []string{
+			name,
+			m.ChatAction.GetChatId(),
+			strconv.FormatInt(m.ChatAction.GetMuteSeconds(), 10),
+			m.ChatAction.GetPath(),
+		}}
 
 	case *pb.ClientMessage_Login:
 		cmd = messages.Command{Name: "login"}
@@ -352,6 +365,21 @@ func (s *WhatsCLIServer) handleClientMessage(msg *pb.ClientMessage) {
 	}
 
 	s.sm.CommandChannel <- cmd
+}
+
+var chatActionNames = map[pb.ChatAction_Action]string{
+	pb.ChatAction_ARCHIVE:     messages.ChatActionArchive,
+	pb.ChatAction_UNARCHIVE:   messages.ChatActionUnarchive,
+	pb.ChatAction_PIN:         messages.ChatActionPin,
+	pb.ChatAction_UNPIN:       messages.ChatActionUnpin,
+	pb.ChatAction_MUTE:        messages.ChatActionMute,
+	pb.ChatAction_UNMUTE:      messages.ChatActionUnmute,
+	pb.ChatAction_BLOCK:       messages.ChatActionBlock,
+	pb.ChatAction_UNBLOCK:     messages.ChatActionUnblock,
+	pb.ChatAction_CLEAR:       messages.ChatActionClear,
+	pb.ChatAction_DELETE:      messages.ChatActionDelete,
+	pb.ChatAction_EXPORT:      messages.ChatActionExport,
+	pb.ChatAction_LEAVE_GROUP: messages.ChatActionLeaveGroup,
 }
 
 // commandNameForMediaKind preserves the structured client's media type when

@@ -62,7 +62,31 @@ message ClientMessage {
     SendAudioCommand send_audio = 23;
 
     ForceTranslate force_translate = 24;
+    ChatAction chat_action = 25;
   }
+}
+
+// A chat-list context-menu action on any chat, not only the open one.
+message ChatAction {
+  enum Action {
+    ACTION_UNSPECIFIED = 0;
+    ARCHIVE = 1;
+    UNARCHIVE = 2;
+    PIN = 3;
+    UNPIN = 4;
+    MUTE = 5;
+    UNMUTE = 6;
+    BLOCK = 7;
+    UNBLOCK = 8;
+    CLEAR = 9;       // delete the messages, keep the chat
+    DELETE = 10;     // delete the chat and its messages
+    EXPORT = 11;     // write the chat as text to `path`
+    LEAVE_GROUP = 12;
+  }
+  string chat_id = 1;
+  Action action = 2;
+  int64 mute_seconds = 3; // MUTE: how long; 0 mutes until unmuted
+  string path = 4;        // EXPORT: destination file
 }
 
 // First message on the Connect stream — client metadata, not a user action.
@@ -365,6 +389,8 @@ message ChatProto {
   MessageProto preview = 8;
   // Notifications are muted for this chat on the phone.
   bool muted = 9;
+  // The contact is on the account's blocklist (1:1 chats only).
+  bool blocked = 10;
 }
 
 message MessageProto {

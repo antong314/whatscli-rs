@@ -114,6 +114,9 @@ type SessionManager struct {
 
 	// mutedUntil caches each chat's mute end (zero: not muted) read from
 	// the WhatsApp store, so chat-list events don't query it per chat.
+	// blocked caches the account's blocklist for the chat list.
+	blocked blocklist
+
 	mutedMu    sync.Mutex
 	mutedUntil map[string]time.Time
 	// historyRequestFn replaces the WhatsApp request in tests.
@@ -185,6 +188,7 @@ func (sm *SessionManager) Init(handler UiMessageHandler) {
 	sm.eventHandler = &eventHandler{sm: sm}
 	sm.markReadDelay = DefaultMarkReadDelay
 	sm.db.SetMutedLookup(sm.isChatMuted)
+	sm.db.SetBlockedLookup(sm.blocked.contains)
 	sm.markReadFn = sm.autoMarkRead
 	sm.pendingReactions = make(map[string]map[string]messageReactionUpdate)
 }
@@ -950,9 +954,11 @@ func (sm *SessionManager) execCommand(command Command) {
 			sm.printCommandUsage("select", "[chat-id[]")
 		}
 	case "read":
-		sm.markCurrentChatRead()
+		sm.markChatRead(sm.commandChatID(command.Params))
 	case "unread":
-		sm.markCurrentChatUnread()
+		sm.markChatUnread(sm.commandChatID(command.Params))
+	case "chataction":
+		sm.runChatAction(command.Params)
 	case "info":
 		if checkParam(command.Params, 1) {
 			sm.uiHandler.PrintText(sm.db.GetMessageInfo(command.Params[0]))
@@ -1158,9 +1164,9 @@ func (sm *SessionManager) resetSession() {
 	sm.uiHandler.PrintText("Session reset. Use /connect to reconnect with a new QR code.")
 }
 
-func (sm *SessionManager) markCurrentChatRead() {
-	if sm.currentReceiver == "" {
-		sm.printCommandUsage("read", "-> only works in a chat")
+func (sm *SessionManager) markChatRead(chatID string) {
+	if chatID == "" {
+		sm.printCommandUsage("read", "[chat-id[] (or open a chat)")
 		return
 	}
 	if sm.client == nil || !sm.client.IsConnected() {
@@ -1168,16 +1174,16 @@ func (sm *SessionManager) markCurrentChatRead() {
 		return
 	}
 
-	chatJID, err := types.ParseJID(sm.currentReceiver)
+	chatJID, err := types.ParseJID(chatID)
 	if err != nil {
 		sm.uiHandler.PrintError(fmt.Errorf("invalid JID: %v", err))
 		return
 	}
 
-	unreadMessages := sm.db.MarkChatRead(sm.currentReceiver)
+	unreadMessages := sm.db.MarkChatRead(chatID)
 	if len(unreadMessages) == 0 {
 		sm.uiHandler.SetChats(sm.db.GetChatIds())
-		sm.uiHandler.PrintText("No unread messages in current chat")
+		sm.uiHandler.PrintText("No unread messages in this chat")
 		return
 	}
 
@@ -1189,7 +1195,7 @@ func (sm *SessionManager) markCurrentChatRead() {
 	batches := make(map[string]*senderBatch)
 	for _, msg := range unreadMessages {
 		sender := chatJID
-		if strings.Contains(sm.currentReceiver, GROUPSUFFIX) && msg.SenderId != "" {
+		if strings.Contains(chatID, GROUPSUFFIX) && msg.SenderId != "" {
 			sender, err = types.ParseJID(msg.SenderId)
 			if err != nil {
 				continue
@@ -1218,9 +1224,9 @@ func (sm *SessionManager) markCurrentChatRead() {
 	sm.uiHandler.SetChats(sm.db.GetChatIds())
 }
 
-func (sm *SessionManager) markCurrentChatUnread() {
-	if sm.currentReceiver == "" {
-		sm.printCommandUsage("unread", "-> only works in a chat")
+func (sm *SessionManager) markChatUnread(chatID string) {
+	if chatID == "" {
+		sm.printCommandUsage("unread", "[chat-id[] (or open a chat)")
 		return
 	}
 	if sm.client == nil || !sm.client.IsConnected() {
@@ -1228,7 +1234,7 @@ func (sm *SessionManager) markCurrentChatUnread() {
 		return
 	}
 
-	chatJID, err := types.ParseJID(sm.currentReceiver)
+	chatJID, err := types.ParseJID(chatID)
 	if err != nil {
 		sm.uiHandler.PrintError(fmt.Errorf("invalid JID: %v", err))
 		return
@@ -1239,7 +1245,7 @@ func (sm *SessionManager) markCurrentChatUnread() {
 	// undoing the user's action. Cancel it.
 	sm.cancelPendingAutoMarkRead()
 
-	sm.db.SetChatUnreadCount(sm.currentReceiver, 1)
+	sm.db.SetChatUnreadCount(chatID, 1)
 
 	patch := appstate.BuildMarkChatAsRead(chatJID, false, time.Now(), nil)
 	err = sm.client.SendAppState(context.Background(), patch)
@@ -1257,6 +1263,15 @@ func (sm *SessionManager) markCurrentChatUnread() {
 
 	sm.uiHandler.SetChats(sm.db.GetChatIds())
 	sm.db.SaveChatCache()
+}
+
+// commandChatID is the chat a read/unread command names, defaulting to the
+// open chat.
+func (sm *SessionManager) commandChatID(params []string) string {
+	if len(params) > 0 && params[0] != "" {
+		return params[0]
+	}
+	return sm.currentReceiver
 }
 
 // GetAvatar returns the profile picture for a chat (contact photo or group
@@ -2199,6 +2214,13 @@ func (eh *eventHandler) Handle(evt interface{}) {
 		eh.handleHistorySync(v)
 	case *events.Connected:
 		eh.sm.StatusChannel <- StatusMsg{true, nil}
+		go eh.sm.refreshBlocklist()
+	case *events.Blocklist:
+		eh.handleBlocklist(v)
+	case *events.ClearChat:
+		eh.handleClearChat(v)
+	case *events.DeleteChat:
+		eh.handleDeleteChat(v)
 	case *events.Disconnected:
 		eh.sm.StatusChannel <- StatusMsg{false, nil}
 	case *events.LoggedOut:

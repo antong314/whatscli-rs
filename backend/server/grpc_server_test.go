@@ -136,3 +136,15 @@ func TestChatToProtoPreviewIsCompact(t *testing.T) {
 		t.Fatalf("preview should drop reactions and poll options")
 	}
 }
+
+func TestEveryChatActionHasACommandName(t *testing.T) {
+	for value, name := range pb.ChatAction_Action_name {
+		action := pb.ChatAction_Action(value)
+		if action == pb.ChatAction_ACTION_UNSPECIFIED {
+			continue
+		}
+		if chatActionNames[action] == "" {
+			t.Errorf("chat action %s has no backend command", name)
+		}
+	}
+}

@@ -32,6 +32,8 @@ type MessageDatabase struct {
 	// mutedLookup reports whether notifications for a chat are muted. Set by
 	// the session manager once a WhatsApp store exists; nil means none muted.
 	mutedLookup func(chatID string) bool
+	// blockedLookup reports whether a 1:1 chat's contact is blocked.
+	blockedLookup func(chatID string) bool
 
 	contactLock       sync.RWMutex
 	chatLock          sync.RWMutex
@@ -718,6 +720,13 @@ func (md *MessageDatabase) GetChatIds() []Chat {
 			allChats[i].Muted = lookup(allChats[i].Id)
 		}
 	}
+	if lookup := md.blockedLookup; lookup != nil {
+		for i := range allChats {
+			if !allChats[i].IsGroup {
+				allChats[i].Blocked = lookup(allChats[i].Id)
+			}
+		}
+	}
 	sort.Slice(allChats, func(i, j int) bool {
 		if allChats[i].Pinned != allChats[j].Pinned {
 			return allChats[i].Pinned
@@ -1320,4 +1329,72 @@ func (md *MessageDatabase) LoadTranscriptionCache() {
 	for k, v := range entries {
 		md.transcriptions[k] = v
 	}
+}
+
+// SetBlockedLookup installs the function GetChatIds uses to mark blocked
+// contacts.
+func (md *MessageDatabase) SetBlockedLookup(lookup func(chatID string) bool) {
+	md.blockedLookup = lookup
+}
+
+// ClearChatMessages removes a chat's messages sent at or before upTo (zero:
+// all of them) but keeps the chat, like WhatsApp's "Clear chat". It returns
+// how many messages were removed.
+func (md *MessageDatabase) ClearChatMessages(chatID string, upTo int64) int {
+	md.messageLock.Lock()
+	defer md.messageLock.Unlock()
+	msgs := md.messages[chatID]
+	kept := make([]Message, 0)
+	for _, msg := range msgs {
+		if upTo > 0 && int64(msg.Timestamp) > upTo {
+			kept = append(kept, msg)
+			continue
+		}
+		delete(md.messagesById, msg.Id)
+	}
+	removed := len(msgs) - len(kept)
+	if len(kept) == 0 {
+		delete(md.messages, chatID)
+	} else {
+		md.messages[chatID] = kept
+	}
+
+	md.chatLock.Lock()
+	if chat, ok := md.chats[chatID]; ok && removed > 0 {
+		unread := 0
+		for _, msg := range kept {
+			if msg.Unread {
+				unread++
+			}
+		}
+		chat.Unread = unread
+		md.chats[chatID] = chat
+	}
+	md.chatLock.Unlock()
+	return removed
+}
+
+// DeleteChat removes a chat's messages up to upTo (zero: all) and, when none
+// are left, the chat itself, like WhatsApp's "Delete chat". It reports
+// whether the chat was removed.
+func (md *MessageDatabase) DeleteChat(chatID string, upTo int64) bool {
+	md.ClearChatMessages(chatID, upTo)
+	md.messageLock.RLock()
+	remaining := len(md.messages[chatID])
+	md.messageLock.RUnlock()
+	if remaining > 0 {
+		return false
+	}
+	md.chatLock.Lock()
+	delete(md.chats, chatID)
+	md.chatLock.Unlock()
+	return true
+}
+
+// GetChat returns a chat by ID.
+func (md *MessageDatabase) GetChat(chatID string) (Chat, bool) {
+	md.chatLock.RLock()
+	defer md.chatLock.RUnlock()
+	chat, ok := md.chats[chatID]
+	return chat, ok
 }
