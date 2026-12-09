@@ -2470,6 +2470,9 @@ func (eh *eventHandler) handleLiveMessage(evt *events.Message) {
 		}
 		eh.sm.uiHandler.SetChats(eh.sm.db.GetChatIds())
 		return
+	case "edit":
+		eh.applyEdit(msg)
+		return
 	case "ignore":
 		return
 	}
@@ -2519,6 +2522,28 @@ func (eh *eventHandler) handleLiveMessage(evt *events.Message) {
 	} else if isNew && translatableMessageText(msg) != "" && eh.sm.Translator != nil && eh.sm.Translator.IsReady() {
 		go func() {
 			eh.sm.translateIncoming(msg)
+			eh.sm.db.SaveTranslationCache()
+		}()
+	}
+}
+
+// applyEdit stores a live edit and refreshes everything that shows the
+// message: the open thread, the chat-list preview and the translation.
+func (eh *eventHandler) applyEdit(edit Message) {
+	updated, changed := eh.sm.db.ApplyMessageEdit(edit.Id, edit.Text)
+	if !changed {
+		return
+	}
+	fmt.Fprintf(os.Stdout, "[edit] applied open_chat=%t\n", updated.ChatId == eh.sm.currentReceiver)
+	eh.sm.db.DeleteTranslation(updated.Id)
+	if updated.ChatId == eh.sm.currentReceiver {
+		eh.sm.uiHandler.NewScreen(eh.sm.getMessages(updated.ChatId))
+	}
+	eh.sm.uiHandler.SetChats(eh.sm.db.GetChatIds())
+	eh.sm.db.SaveMessageCache()
+	if translatableMessageText(updated) != "" && eh.sm.Translator != nil && eh.sm.Translator.IsReady() {
+		go func() {
+			eh.sm.translateIncoming(updated)
 			eh.sm.db.SaveTranslationCache()
 		}()
 	}
@@ -2781,6 +2806,7 @@ func (eh *eventHandler) handleHistorySync(evt *events.HistorySync) {
 		})
 
 		var standaloneReactions []messageReactionUpdate
+		var edits []Message
 		page := historyPage{ChatID: chatID}
 		for _, histMsg := range conv.GetMessages() {
 			webMsg := histMsg.GetMessage()
@@ -2800,6 +2826,10 @@ func (eh *eventHandler) handleHistorySync(evt *events.HistorySync) {
 				continue
 			}
 			msg, action, ok := eh.normalizeEventMessage(parsed)
+			if ok && action == "edit" {
+				edits = append(edits, msg)
+				continue
+			}
 			if !ok || action != "" {
 				if !ok {
 					fmt.Fprintf(os.Stdout, "[history-sync] unsupported payload=%s\n", messagePayloadNames(parsed.Message))
@@ -2828,6 +2858,12 @@ func (eh *eventHandler) handleHistorySync(evt *events.HistorySync) {
 		// Apply standalone reactions only after the conversation's ordinary
 		// messages have been inserted. WhatsApp may place a reaction before its
 		// target in the history batch; a single-pass apply would drop it.
+		// Edits, like standalone reactions, may precede their target.
+		for _, edit := range edits {
+			if _, changed := eh.sm.db.ApplyMessageEdit(edit.Id, edit.Text); changed {
+				eh.sm.db.DeleteTranslation(edit.Id)
+			}
+		}
 		for _, update := range standaloneReactions {
 			if _, changed := eh.sm.db.ApplyMessageReaction(update.targetID, update.senderID, update.emoji); changed {
 				reactionChanges++
@@ -2933,7 +2969,7 @@ func messageScreensEqual(a, b []Message) bool {
 		if x.Id != y.Id || x.ChatId != y.ChatId || x.SenderId != y.SenderId ||
 			x.ContactId != y.ContactId || x.ContactName != y.ContactName ||
 			x.ContactShort != y.ContactShort || x.Timestamp != y.Timestamp ||
-			x.FromMe != y.FromMe || x.Forwarded != y.Forwarded || x.Text != y.Text ||
+			x.FromMe != y.FromMe || x.Forwarded != y.Forwarded || x.Edited != y.Edited || x.Text != y.Text ||
 			x.Kind != y.Kind || x.MimeType != y.MimeType || x.FileName != y.FileName ||
 			x.FileSize != y.FileSize || x.PageCount != y.PageCount ||
 			x.Unread != y.Unread || x.Status != y.Status ||
@@ -2997,6 +3033,19 @@ func (eh *eventHandler) normalizeEventMessage(evt *events.Message) (Message, str
 				ChatId: eh.resolveLID(evt.Info.Chat).String(),
 			}, "revoke", true
 		}
+		if protocol.GetType() == waProto.ProtocolMessage_MESSAGE_EDIT && protocol.GetKey() != nil {
+			edited, ok := eh.messageFromInfo(evt.Info, protocol.GetEditedMessage())
+			if !ok {
+				return Message{}, "ignore", false
+			}
+			edited.Id = protocol.GetKey().GetID()
+			return edited, "edit", true
+		}
+		return Message{}, "ignore", false
+	}
+	// The album header only announces how many photos follow; each photo
+	// arrives as its own associated child message.
+	if evt.Message.GetAlbumMessage() != nil {
 		return Message{}, "ignore", false
 	}
 
@@ -3007,6 +3056,12 @@ func (eh *eventHandler) normalizeEventMessage(evt *events.Message) (Message, str
 func (eh *eventHandler) messageFromInfo(info types.MessageInfo, raw *waProto.Message) (Message, bool) {
 	if raw == nil {
 		return Message{}, false
+	}
+	// Photos and videos posted together as an album each arrive wrapped in
+	// an associatedChildMessage. Unwrap so they parse (and later download)
+	// like any other media message.
+	if child := raw.GetAssociatedChildMessage().GetMessage(); child != nil {
+		raw = child
 	}
 
 	resolvedChat := eh.resolveLID(info.Chat)
@@ -3050,6 +3105,16 @@ func (eh *eventHandler) messageFromInfo(info types.MessageInfo, raw *waProto.Mes
 		msg.MimeType = image.GetMimetype()
 		msg.Text = mediaDisplayText(MessageKindImage, "", image.GetCaption())
 		msg.Forwarded = image.GetContextInfo().GetIsForwarded()
+		return msg, true
+	case raw.GetStickerMessage() != nil:
+		sticker := raw.GetStickerMessage()
+		msg.Kind = MessageKindSticker
+		msg.MimeType = sticker.GetMimetype()
+		if msg.MimeType == "" {
+			msg.MimeType = "image/webp"
+		}
+		msg.Text = mediaDisplayText(MessageKindSticker, "", "")
+		msg.Forwarded = sticker.GetContextInfo().GetIsForwarded()
 		return msg, true
 	case raw.GetVideoMessage() != nil:
 		video := raw.GetVideoMessage()
@@ -3391,6 +3456,10 @@ func downloadableFromMessage(msg Message) (whatsmeow.DownloadableMessage, error)
 		if media := msg.RawMessage.GetVideoMessage(); media != nil {
 			return media, nil
 		}
+	case MessageKindSticker:
+		if media := msg.RawMessage.GetStickerMessage(); media != nil {
+			return media, nil
+		}
 	case MessageKindAudio:
 		if media := msg.RawMessage.GetAudioMessage(); media != nil {
 			return media, nil
@@ -3507,6 +3576,8 @@ func mediaDisplayText(kind MessageKind, fileName, caption string) string {
 		label = "[AUDIO]"
 	case MessageKindDocument:
 		label = "[DOCUMENT]"
+	case MessageKindSticker:
+		label = "[STICKER]"
 	}
 	parts := []string{label}
 	if fileName != "" && kind == MessageKindDocument {

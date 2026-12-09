@@ -365,6 +365,7 @@ enum MessageKind {
   UNKNOWN = 5;
   POLL = 6;
   CONTACT = 7; // shared contact card(s); text is "[CONTACT] Name[, Name…]"
+  STICKER = 8; // drawn without a bubble; media bytes are usually WebP
 }
 
 // Send/delivery state of an outgoing message (WhatsApp tick marks).
@@ -414,6 +415,8 @@ message MessageProto {
   uint32 poll_selectable_options_count = 18;
   uint64 file_size = 19;
   uint32 page_count = 20;
+  // The sender edited the message; text is the latest version.
+  bool edited = 21;
 }
 
 // One participant's current reaction to a message. WhatsApp permits at most

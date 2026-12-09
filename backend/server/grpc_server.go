@@ -203,6 +203,9 @@ func embeddedMediaPreview(msg messages.Message) []byte {
 	if media := msg.RawMessage.GetDocumentMessage(); media != nil {
 		return media.GetJPEGThumbnail()
 	}
+	if media := msg.RawMessage.GetStickerMessage(); media != nil {
+		return media.GetPngThumbnail()
+	}
 	return nil
 }
 

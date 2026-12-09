@@ -590,6 +590,28 @@ func (md *MessageDatabase) MarkMessageRevoked(messageID string) bool {
 	return true
 }
 
+// ApplyMessageEdit replaces a message's text with the sender's edited
+// version. The edit carries only new content, so media metadata and the
+// original raw payload (needed to download the attachment) stay as they are.
+// It returns the updated message and whether the stored text changed.
+func (md *MessageDatabase) ApplyMessageEdit(messageID, text string) (Message, bool) {
+	md.messageLock.Lock()
+	defer md.messageLock.Unlock()
+
+	msg, ok := md.messagesById[messageID]
+	if !ok || msg.Text == "[message revoked]" {
+		return Message{}, false
+	}
+	if msg.Text == text && msg.Edited {
+		return msg, false
+	}
+	msg.Text = text
+	msg.Edited = true
+	md.messagesById[messageID] = msg
+	md.replaceMessageLocked(msg)
+	return msg, true
+}
+
 // AddContact adds or updates a contact in the database.
 func (md *MessageDatabase) AddContact(contact Contact) {
 	contact.Id = canonicalMessageJID(contact.Id)
@@ -1007,6 +1029,7 @@ type messageCacheEntry struct {
 	Timestamp                  uint64            `json:"ts"`
 	FromMe                     bool              `json:"from_me,omitempty"`
 	Forwarded                  bool              `json:"forwarded,omitempty"`
+	Edited                     bool              `json:"edited,omitempty"`
 	Text                       string            `json:"text,omitempty"`
 	Kind                       string            `json:"kind,omitempty"`
 	MimeType                   string            `json:"mime,omitempty"`
@@ -1036,6 +1059,7 @@ func (md *MessageDatabase) SaveMessageCache() {
 			Timestamp:                  msg.Timestamp,
 			FromMe:                     msg.FromMe,
 			Forwarded:                  msg.Forwarded,
+			Edited:                     msg.Edited,
 			Text:                       msg.Text,
 			Kind:                       string(msg.Kind),
 			MimeType:                   msg.MimeType,
@@ -1114,6 +1138,7 @@ func (md *MessageDatabase) LoadMessageCache() {
 			Timestamp:                  entry.Timestamp,
 			FromMe:                     entry.FromMe,
 			Forwarded:                  entry.Forwarded,
+			Edited:                     entry.Edited,
 			Text:                       entry.Text,
 			Kind:                       MessageKind(entry.Kind),
 			MimeType:                   entry.MimeType,

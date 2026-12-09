@@ -105,6 +105,9 @@ const (
 	// the full ContactMessage/ContactsArrayMessage so the vCard survives in
 	// the message cache; Text is a "[CONTACT] Name" display line.
 	MessageKindContact MessageKind = "contact"
+	// MessageKindSticker is a WhatsApp sticker (usually WebP). It downloads
+	// like an image but is drawn without a bubble.
+	MessageKindSticker MessageKind = "sticker"
 )
 
 // MessageStatus is the send/delivery state of an OUTGOING message — the
@@ -137,15 +140,18 @@ func statusRank(s MessageStatus) int {
 
 // internal message representation to abstract from message lib
 type Message struct {
-	Id                         string
-	ChatId                     string // the source of the message (group id or contact id)
-	SenderId                   string
-	ContactId                  string
-	ContactName                string
-	ContactShort               string
-	Timestamp                  uint64
-	FromMe                     bool
-	Forwarded                  bool
+	Id           string
+	ChatId       string // the source of the message (group id or contact id)
+	SenderId     string
+	ContactId    string
+	ContactName  string
+	ContactShort string
+	Timestamp    uint64
+	FromMe       bool
+	Forwarded    bool
+	// Edited is set once the sender has edited the message; Text holds the
+	// latest version.
+	Edited                     bool
 	Text                       string
 	Kind                       MessageKind
 	MimeType                   string

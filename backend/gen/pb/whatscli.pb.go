@@ -32,6 +32,7 @@ const (
 	MessageKind_UNKNOWN  MessageKind = 5
 	MessageKind_POLL     MessageKind = 6
 	MessageKind_CONTACT  MessageKind = 7 // shared contact card(s); text is "[CONTACT] Name[, Name…]"
+	MessageKind_STICKER  MessageKind = 8 // drawn without a bubble; media bytes are usually WebP
 )
 
 // Enum value maps for MessageKind.
@@ -45,6 +46,7 @@ var (
 		5: "UNKNOWN",
 		6: "POLL",
 		7: "CONTACT",
+		8: "STICKER",
 	}
 	MessageKind_value = map[string]int32{
 		"TEXT":     0,
@@ -55,6 +57,7 @@ var (
 		"UNKNOWN":  5,
 		"POLL":     6,
 		"CONTACT":  7,
+		"STICKER":  8,
 	}
 )
 
@@ -3498,8 +3501,10 @@ type MessageProto struct {
 	PollSelectableOptionsCount uint32                 `protobuf:"varint,18,opt,name=poll_selectable_options_count,json=pollSelectableOptionsCount,proto3" json:"poll_selectable_options_count,omitempty"`
 	FileSize                   uint64                 `protobuf:"varint,19,opt,name=file_size,json=fileSize,proto3" json:"file_size,omitempty"`
 	PageCount                  uint32                 `protobuf:"varint,20,opt,name=page_count,json=pageCount,proto3" json:"page_count,omitempty"`
-	unknownFields              protoimpl.UnknownFields
-	sizeCache                  protoimpl.SizeCache
+	// The sender edited the message; text is the latest version.
+	Edited        bool `protobuf:"varint,21,opt,name=edited,proto3" json:"edited,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *MessageProto) Reset() {
@@ -3670,6 +3675,13 @@ func (x *MessageProto) GetPageCount() uint32 {
 		return x.PageCount
 	}
 	return 0
+}
+
+func (x *MessageProto) GetEdited() bool {
+	if x != nil {
+		return x.Edited
+	}
+	return false
 }
 
 // One participant's current reaction to a message. WhatsApp permits at most
@@ -4036,7 +4048,7 @@ const file_whatscli_proto_rawDesc = "" +
 	"\apreview\x18\b \x01(\v2\x16.whatscli.MessageProtoR\apreview\x12\x14\n" +
 	"\x05muted\x18\t \x01(\bR\x05muted\x12\x18\n" +
 	"\ablocked\x18\n" +
-	" \x01(\bR\ablocked\"\xc6\x05\n" +
+	" \x01(\bR\ablocked\"\xde\x05\n" +
 	"\fMessageProto\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +
 	"\achat_id\x18\x02 \x01(\tR\x06chatId\x12\x1b\n" +
@@ -4060,14 +4072,15 @@ const file_whatscli_proto_rawDesc = "" +
 	"\x1dpoll_selectable_options_count\x18\x12 \x01(\rR\x1apollSelectableOptionsCount\x12\x1b\n" +
 	"\tfile_size\x18\x13 \x01(\x04R\bfileSize\x12\x1d\n" +
 	"\n" +
-	"page_count\x18\x14 \x01(\rR\tpageCount\"B\n" +
+	"page_count\x18\x14 \x01(\rR\tpageCount\x12\x16\n" +
+	"\x06edited\x18\x15 \x01(\bR\x06edited\"B\n" +
 	"\rReactionProto\x12\x1b\n" +
 	"\tsender_id\x18\x01 \x01(\tR\bsenderId\x12\x14\n" +
 	"\x05emoji\x18\x02 \x01(\tR\x05emoji\"W\n" +
 	"\x0fPollOptionProto\x12\x12\n" +
 	"\x04text\x18\x01 \x01(\tR\x04text\x12\x14\n" +
 	"\x05votes\x18\x02 \x01(\rR\x05votes\x12\x1a\n" +
-	"\bselected\x18\x03 \x01(\bR\bselected*j\n" +
+	"\bselected\x18\x03 \x01(\bR\bselected*w\n" +
 	"\vMessageKind\x12\b\n" +
 	"\x04TEXT\x10\x00\x12\t\n" +
 	"\x05IMAGE\x10\x01\x12\t\n" +
@@ -4076,7 +4089,8 @@ const file_whatscli_proto_rawDesc = "" +
 	"\bDOCUMENT\x10\x04\x12\v\n" +
 	"\aUNKNOWN\x10\x05\x12\b\n" +
 	"\x04POLL\x10\x06\x12\v\n" +
-	"\aCONTACT\x10\a*\x97\x01\n" +
+	"\aCONTACT\x10\a\x12\v\n" +
+	"\aSTICKER\x10\b*\x97\x01\n" +
 	"\rMessageStatus\x12\x1a\n" +
 	"\x16MESSAGE_STATUS_UNKNOWN\x10\x00\x12\x1a\n" +
 	"\x16MESSAGE_STATUS_PENDING\x10\x01\x12\x17\n" +

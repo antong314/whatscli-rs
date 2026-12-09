@@ -375,6 +375,7 @@ func exportText(msg Message) string {
 		MessageKindVideo:    "video omitted",
 		MessageKindAudio:    "audio omitted",
 		MessageKindDocument: "document omitted",
+		MessageKindSticker:  "sticker omitted",
 	}[msg.Kind]
 	if omitted == "" {
 		return text

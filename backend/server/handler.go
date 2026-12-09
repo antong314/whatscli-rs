@@ -334,6 +334,7 @@ func messageToProto(m messages.Message) *pb.MessageProto {
 		Timestamp:                  m.Timestamp,
 		FromMe:                     m.FromMe,
 		Forwarded:                  m.Forwarded,
+		Edited:                     m.Edited,
 		Text:                       m.Text,
 		Kind:                       messageKindToProto(m.Kind),
 		MimeType:                   m.MimeType,
@@ -379,6 +380,8 @@ func messageKindToProto(k messages.MessageKind) pb.MessageKind {
 		return pb.MessageKind_POLL
 	case messages.MessageKindContact:
 		return pb.MessageKind_CONTACT
+	case messages.MessageKindSticker:
+		return pb.MessageKind_STICKER
 	default:
 		return pb.MessageKind_UNKNOWN
 	}
