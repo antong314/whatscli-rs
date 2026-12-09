@@ -987,6 +987,8 @@ func (sm *SessionManager) execCommand(command Command) {
 		sm.sendMediaCommand(command.Params, MessageKindAudio)
 	case "revoke":
 		sm.revokeMessage(command.Params)
+	case "react":
+		sm.sendReaction(command.Params)
 	case "forcetranslate":
 		// User-driven re-translate of a single message. Bypasses the
 		// classifier and any cached result so it always produces a
@@ -1454,6 +1456,77 @@ func (sm *SessionManager) revokeMessage(params []string) {
 		sm.uiHandler.NewScreen(sm.getMessages(msg.ChatId))
 	}
 	sm.uiHandler.PrintText("revoked: " + msg.Id)
+}
+
+// sendReaction reacts to a message as this account (params: message id,
+// emoji; an empty emoji removes our reaction). WhatsApp shows nothing on a
+// reaction to a key it can't match, so the original sender must be named in
+// the addressing the group uses: LID-addressed groups need the LID even
+// though messages store the resolved phone-number JID.
+func (sm *SessionManager) sendReaction(params []string) {
+	if len(params) < 1 || params[0] == "" {
+		sm.printCommandUsage("react", "[message-id] [emoji]")
+		return
+	}
+	emoji := ""
+	if len(params) > 1 {
+		emoji = params[1]
+	}
+	if sm.client == nil || !sm.client.IsConnected() {
+		sm.uiHandler.PrintError(errors.New("not connected to WhatsApp"))
+		return
+	}
+	msg, ok := sm.db.GetMessage(params[0])
+	if !ok {
+		sm.uiHandler.PrintError(errors.New("message not found"))
+		return
+	}
+	chatJID, err := types.ParseJID(msg.ChatId)
+	if err != nil {
+		sm.uiHandler.PrintError(fmt.Errorf("invalid chat JID: %v", err))
+		return
+	}
+	sender := sm.reactionTargetSender(msg, chatJID)
+	reaction := sm.client.BuildReaction(chatJID, sender, types.MessageID(msg.Id), emoji)
+	if _, err := sm.client.SendMessage(context.Background(), chatJID, reaction); err != nil {
+		sm.uiHandler.PrintError(fmt.Errorf("reaction failed: %v", err))
+		return
+	}
+	fmt.Fprintf(os.Stdout, "[reaction] sent removed=%t\n", emoji == "")
+	if _, changed := sm.db.ApplyMessageReaction(msg.Id, "me", emoji); changed {
+		if sm.currentReceiver == msg.ChatId {
+			sm.uiHandler.NewScreen(sm.getMessages(msg.ChatId))
+		}
+		sm.db.SaveMessageCache()
+	}
+}
+
+// reactionTargetSender is the original sender to put in the reaction's
+// message key: empty for our own messages (BuildMessageKey marks it
+// from-me), the chat for 1:1 chats, the participant for groups.
+func (sm *SessionManager) reactionTargetSender(msg Message, chatJID types.JID) types.JID {
+	if msg.FromMe {
+		return types.EmptyJID
+	}
+	if chatJID.Server != types.GroupServer {
+		return chatJID
+	}
+	sender, err := types.ParseJID(msg.SenderId)
+	if err != nil {
+		return types.EmptyJID
+	}
+	sender = sender.ToNonAD()
+	if sender.Server != types.DefaultUserServer || sm.client.Store == nil || sm.client.Store.LIDs == nil {
+		return sender
+	}
+	info, err := sm.client.GetGroupInfo(context.Background(), chatJID)
+	if err != nil || info.AddressingMode != types.AddressingModeLID {
+		return sender
+	}
+	if lid, err := sm.client.Store.LIDs.GetLIDForPN(context.Background(), sender); err == nil && !lid.IsEmpty() {
+		return lid
+	}
+	return sender
 }
 
 func (sm *SessionManager) leaveCurrentGroup() {

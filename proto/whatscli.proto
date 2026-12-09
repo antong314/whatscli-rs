@@ -63,6 +63,7 @@ message ClientMessage {
 
     ForceTranslate force_translate = 24;
     ChatAction chat_action = 25;
+    SendReaction send_reaction = 26;
   }
 }
 
@@ -159,6 +160,12 @@ message ShowMedia {
 
 message RevokeMessage {
   string message_id = 1;
+}
+
+// React to a message as this account. An empty emoji removes our reaction.
+message SendReaction {
+  string message_id = 1;
+  string emoji = 2;
 }
 
 message LeaveGroup {}

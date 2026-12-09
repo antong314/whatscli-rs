@@ -329,6 +329,8 @@ func (s *WhatsCLIServer) handleClientMessage(msg *pb.ClientMessage) {
 
 	case *pb.ClientMessage_Revoke:
 		cmd = messages.Command{Name: "revoke", Params: []string{m.Revoke.MessageId}}
+	case *pb.ClientMessage_SendReaction:
+		cmd = messages.Command{Name: "react", Params: []string{m.SendReaction.MessageId, m.SendReaction.Emoji}}
 	case *pb.ClientMessage_ForceTranslate:
 		cmd = messages.Command{Name: "forcetranslate", Params: []string{m.ForceTranslate.MessageId}}
 	case *pb.ClientMessage_LeaveGroup:
