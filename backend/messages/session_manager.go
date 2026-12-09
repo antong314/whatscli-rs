@@ -135,6 +135,10 @@ type avatarEntry struct {
 // layer can map them to NOT_FOUND instead of a hard error.
 var ErrNoAvatar = errors.New("chat has no profile picture")
 
+// ErrAvatarUnavailable means a picture can't be fetched right now because the
+// WhatsApp connection isn't up; callers should retry once it is.
+var ErrAvatarUnavailable = errors.New("not connected to WhatsApp")
+
 // DefaultMarkReadDelay is how long we wait after a user PROBE-selects a chat
 // (e.g. via Up/Down arrow) before marking it as read. Picked to be longer
 // than typical "scrolling past" but shorter than "I'm reading the messages".
@@ -1294,15 +1298,21 @@ func (sm *SessionManager) GetAvatar(chatID string, preview bool) ([]byte, string
 
 	data, mimeType, err := sm.fetchAvatar(chatID, preview)
 
-	sm.avatarMu.Lock()
-	sm.avatarCache[key] = avatarEntry{data: data, mime: mimeType, err: err}
-	sm.avatarMu.Unlock()
+	// Remember pictures and authoritative "no picture" answers only. A
+	// transient failure (not connected yet, timeout, download error) must not
+	// stick for the session, or every chat asked for during startup loses
+	// its photo until the backend restarts.
+	if err == nil || errors.Is(err, ErrNoAvatar) {
+		sm.avatarMu.Lock()
+		sm.avatarCache[key] = avatarEntry{data: data, mime: mimeType, err: err}
+		sm.avatarMu.Unlock()
+	}
 	return data, mimeType, err
 }
 
 func (sm *SessionManager) fetchAvatar(chatID string, preview bool) ([]byte, string, error) {
 	if sm.client == nil || !sm.client.IsConnected() {
-		return nil, "", errors.New("not connected to WhatsApp")
+		return nil, "", ErrAvatarUnavailable
 	}
 	jid, err := types.ParseJID(chatID)
 	if err != nil {

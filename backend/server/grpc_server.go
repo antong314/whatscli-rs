@@ -237,6 +237,9 @@ func (s *WhatsCLIServer) GetAvatar(ctx context.Context, req *pb.AvatarRequest) (
 		if errors.Is(err, messages.ErrNoAvatar) {
 			return nil, status.Errorf(codes.NotFound, "no avatar for %s", req.ChatId)
 		}
+		if errors.Is(err, messages.ErrAvatarUnavailable) {
+			return nil, status.Errorf(codes.Unavailable, "avatar unavailable: %v", err)
+		}
 		return nil, status.Errorf(codes.Internal, "avatar fetch failed: %v", err)
 	}
 	return &pb.AvatarResponse{Data: data, MimeType: mimeType}, nil

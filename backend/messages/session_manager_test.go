@@ -2,6 +2,7 @@ package messages
 
 import (
 	"crypto/sha256"
+	"errors"
 	"os"
 	"strings"
 	"testing"
@@ -697,5 +698,19 @@ func TestRestoreMessageCache_NoOpenChat_SendsNothing(t *testing.T) {
 	sm.restoreMessageCache()
 	if len(ui.screens) != 0 {
 		t.Errorf("screens sent = %d, want 0 with no chat open", len(ui.screens))
+	}
+}
+
+func TestGetAvatarDoesNotCacheTransientFailure(t *testing.T) {
+	sm := &SessionManager{}
+	sm.Init(noopUI{})
+	if _, _, err := sm.GetAvatar("alice@s.whatsapp.net", true); !errors.Is(err, ErrAvatarUnavailable) {
+		t.Fatalf("err = %v, want ErrAvatarUnavailable while disconnected", err)
+	}
+	sm.avatarMu.Lock()
+	_, cached := sm.avatarCache["alice@s.whatsapp.net|preview"]
+	sm.avatarMu.Unlock()
+	if cached {
+		t.Fatalf("a not-connected failure must not be cached; the photo would never load")
 	}
 }
