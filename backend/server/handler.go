@@ -384,8 +384,12 @@ func messageKindToProto(k messages.MessageKind) pb.MessageKind {
 	}
 }
 
+// chatPreviewMaxRunes caps the preview text sent with every chat-list event;
+// a row shows one line of it.
+const chatPreviewMaxRunes = 160
+
 func chatToProto(c messages.Chat) *pb.ChatProto {
-	return &pb.ChatProto{
+	proto := &pb.ChatProto{
 		Id:          c.Id,
 		IsGroup:     c.IsGroup,
 		Name:        c.Name,
@@ -393,5 +397,18 @@ func chatToProto(c messages.Chat) *pb.ChatProto {
 		LastMessage: c.LastMessage,
 		Archived:    c.Archived,
 		Pinned:      c.Pinned,
+		Muted:       c.Muted,
 	}
+	if c.Preview != nil {
+		preview := *c.Preview
+		// The chat list only needs the preview line; reactions and poll
+		// options would bloat every chat-list event.
+		preview.Reactions = nil
+		preview.PollOptions = nil
+		if runes := []rune(preview.Text); len(runes) > chatPreviewMaxRunes {
+			preview.Text = string(runes[:chatPreviewMaxRunes])
+		}
+		proto.Preview = messageToProto(preview)
+	}
+	return proto
 }

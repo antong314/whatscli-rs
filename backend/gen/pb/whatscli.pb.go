@@ -3193,14 +3193,19 @@ func (x *LoginError) GetMessage() string {
 }
 
 type ChatProto struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	IsGroup       bool                   `protobuf:"varint,2,opt,name=is_group,json=isGroup,proto3" json:"is_group,omitempty"`
-	Name          string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
-	Unread        int32                  `protobuf:"varint,4,opt,name=unread,proto3" json:"unread,omitempty"`
-	LastMessage   int64                  `protobuf:"varint,5,opt,name=last_message,json=lastMessage,proto3" json:"last_message,omitempty"`
-	Archived      bool                   `protobuf:"varint,6,opt,name=archived,proto3" json:"archived,omitempty"`
-	Pinned        bool                   `protobuf:"varint,7,opt,name=pinned,proto3" json:"pinned,omitempty"`
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	Id          string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	IsGroup     bool                   `protobuf:"varint,2,opt,name=is_group,json=isGroup,proto3" json:"is_group,omitempty"`
+	Name        string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	Unread      int32                  `protobuf:"varint,4,opt,name=unread,proto3" json:"unread,omitempty"`
+	LastMessage int64                  `protobuf:"varint,5,opt,name=last_message,json=lastMessage,proto3" json:"last_message,omitempty"`
+	Archived    bool                   `protobuf:"varint,6,opt,name=archived,proto3" json:"archived,omitempty"`
+	Pinned      bool                   `protobuf:"varint,7,opt,name=pinned,proto3" json:"pinned,omitempty"`
+	// The newest message in the chat, for the chat-list preview line (sender,
+	// media kind, delivery ticks). Unset when the backend has no message for it.
+	Preview *MessageProto `protobuf:"bytes,8,opt,name=preview,proto3" json:"preview,omitempty"`
+	// Notifications are muted for this chat on the phone.
+	Muted         bool `protobuf:"varint,9,opt,name=muted,proto3" json:"muted,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3280,6 +3285,20 @@ func (x *ChatProto) GetArchived() bool {
 func (x *ChatProto) GetPinned() bool {
 	if x != nil {
 		return x.Pinned
+	}
+	return false
+}
+
+func (x *ChatProto) GetPreview() *MessageProto {
+	if x != nil {
+		return x.Preview
+	}
+	return nil
+}
+
+func (x *ChatProto) GetMuted() bool {
+	if x != nil {
+		return x.Muted
 	}
 	return false
 }
@@ -3807,7 +3826,7 @@ const file_whatscli_proto_rawDesc = "" +
 	"\fLoginTimeout\"&\n" +
 	"\n" +
 	"LoginError\x12\x18\n" +
-	"\amessage\x18\x01 \x01(\tR\amessage\"\xb9\x01\n" +
+	"\amessage\x18\x01 \x01(\tR\amessage\"\x81\x02\n" +
 	"\tChatProto\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x19\n" +
 	"\bis_group\x18\x02 \x01(\bR\aisGroup\x12\x12\n" +
@@ -3815,7 +3834,9 @@ const file_whatscli_proto_rawDesc = "" +
 	"\x06unread\x18\x04 \x01(\x05R\x06unread\x12!\n" +
 	"\flast_message\x18\x05 \x01(\x03R\vlastMessage\x12\x1a\n" +
 	"\barchived\x18\x06 \x01(\bR\barchived\x12\x16\n" +
-	"\x06pinned\x18\a \x01(\bR\x06pinned\"\xc6\x05\n" +
+	"\x06pinned\x18\a \x01(\bR\x06pinned\x120\n" +
+	"\apreview\x18\b \x01(\v2\x16.whatscli.MessageProtoR\apreview\x12\x14\n" +
+	"\x05muted\x18\t \x01(\bR\x05muted\"\xc6\x05\n" +
 	"\fMessageProto\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +
 	"\achat_id\x18\x02 \x01(\tR\x06chatId\x12\x1b\n" +
@@ -3989,23 +4010,24 @@ var file_whatscli_proto_depIdxs = []int32{
 	49, // 45: whatscli.LoginEvent.success:type_name -> whatscli.LoginSuccess
 	50, // 46: whatscli.LoginEvent.timeout:type_name -> whatscli.LoginTimeout
 	51, // 47: whatscli.LoginEvent.error:type_name -> whatscli.LoginError
-	0,  // 48: whatscli.MessageProto.kind:type_name -> whatscli.MessageKind
-	1,  // 49: whatscli.MessageProto.status:type_name -> whatscli.MessageStatus
-	54, // 50: whatscli.MessageProto.reactions:type_name -> whatscli.ReactionProto
-	55, // 51: whatscli.MessageProto.poll_options:type_name -> whatscli.PollOptionProto
-	4,  // 52: whatscli.WhatsCLI.EventStream:input_type -> whatscli.ClientMessage
-	43, // 53: whatscli.WhatsCLI.GetMedia:input_type -> whatscli.MediaRequest
-	45, // 54: whatscli.WhatsCLI.GetAvatar:input_type -> whatscli.AvatarRequest
-	12, // 55: whatscli.WhatsCLI.Login:input_type -> whatscli.LoginRequest
-	29, // 56: whatscli.WhatsCLI.EventStream:output_type -> whatscli.ServerEvent
-	44, // 57: whatscli.WhatsCLI.GetMedia:output_type -> whatscli.MediaChunk
-	46, // 58: whatscli.WhatsCLI.GetAvatar:output_type -> whatscli.AvatarResponse
-	47, // 59: whatscli.WhatsCLI.Login:output_type -> whatscli.LoginEvent
-	56, // [56:60] is the sub-list for method output_type
-	52, // [52:56] is the sub-list for method input_type
-	52, // [52:52] is the sub-list for extension type_name
-	52, // [52:52] is the sub-list for extension extendee
-	0,  // [0:52] is the sub-list for field type_name
+	53, // 48: whatscli.ChatProto.preview:type_name -> whatscli.MessageProto
+	0,  // 49: whatscli.MessageProto.kind:type_name -> whatscli.MessageKind
+	1,  // 50: whatscli.MessageProto.status:type_name -> whatscli.MessageStatus
+	54, // 51: whatscli.MessageProto.reactions:type_name -> whatscli.ReactionProto
+	55, // 52: whatscli.MessageProto.poll_options:type_name -> whatscli.PollOptionProto
+	4,  // 53: whatscli.WhatsCLI.EventStream:input_type -> whatscli.ClientMessage
+	43, // 54: whatscli.WhatsCLI.GetMedia:input_type -> whatscli.MediaRequest
+	45, // 55: whatscli.WhatsCLI.GetAvatar:input_type -> whatscli.AvatarRequest
+	12, // 56: whatscli.WhatsCLI.Login:input_type -> whatscli.LoginRequest
+	29, // 57: whatscli.WhatsCLI.EventStream:output_type -> whatscli.ServerEvent
+	44, // 58: whatscli.WhatsCLI.GetMedia:output_type -> whatscli.MediaChunk
+	46, // 59: whatscli.WhatsCLI.GetAvatar:output_type -> whatscli.AvatarResponse
+	47, // 60: whatscli.WhatsCLI.Login:output_type -> whatscli.LoginEvent
+	57, // [57:61] is the sub-list for method output_type
+	53, // [53:57] is the sub-list for method input_type
+	53, // [53:53] is the sub-list for extension type_name
+	53, // [53:53] is the sub-list for extension extendee
+	0,  // [0:53] is the sub-list for field type_name
 }
 
 func init() { file_whatscli_proto_init() }

@@ -445,3 +445,31 @@ func TestDirectChatTitleUpgradesFromIncomingNameOnly(t *testing.T) {
 		t.Fatalf("incoming name should replace a phone-number title, got %q", got)
 	}
 }
+
+func TestGetChatIdsAttachesNewestPreviewAndMuted(t *testing.T) {
+	db := &MessageDatabase{}
+	db.Init()
+	db.AddMessage(Message{Id: "m1", ChatId: "alice@s.whatsapp.net", Timestamp: 100, Text: "older"}, false)
+	db.AddMessage(Message{Id: "m2", ChatId: "alice@s.whatsapp.net", Timestamp: 200, Text: "newer", FromMe: true, Status: MessageStatusRead}, false)
+	db.AddChat(Chat{Id: "group@g.us", Name: "Quiet group", IsGroup: true, LastMessage: 50})
+	db.SetMutedLookup(func(chatID string) bool { return chatID == "group@g.us" })
+
+	byID := map[string]Chat{}
+	for _, c := range db.GetChatIds() {
+		byID[c.Id] = c
+	}
+	alice := byID["alice@s.whatsapp.net"]
+	if alice.Preview == nil || alice.Preview.Id != "m2" || alice.Preview.Status != MessageStatusRead {
+		t.Fatalf("alice preview = %+v, want newest message m2 with read status", alice.Preview)
+	}
+	if alice.Muted {
+		t.Fatalf("alice should not be muted")
+	}
+	group := byID["group@g.us"]
+	if group.Preview != nil {
+		t.Fatalf("group with no messages should have no preview, got %+v", group.Preview)
+	}
+	if !group.Muted {
+		t.Fatalf("group should be muted")
+	}
+}

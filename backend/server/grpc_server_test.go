@@ -2,6 +2,7 @@ package server
 
 import (
 	"bytes"
+	"strings"
 	"testing"
 
 	pb "github.com/antong314/whatscli-rs/backend/gen/pb"
@@ -103,5 +104,35 @@ func TestMessageToProtoMapsContactCards(t *testing.T) {
 	})
 	if msg.Kind != pb.MessageKind_CONTACT || msg.Text != "[CONTACT] Jane Doe" {
 		t.Fatalf("contact card mapped to kind=%v text=%q", msg.Kind, msg.Text)
+	}
+}
+
+func TestChatToProtoPreviewIsCompact(t *testing.T) {
+	long := strings.Repeat("é", chatPreviewMaxRunes+40)
+	proto := chatToProto(messages.Chat{
+		Id:    "alice@s.whatsapp.net",
+		Muted: true,
+		Preview: &messages.Message{
+			Id:          "m1",
+			Text:        long,
+			Kind:        messages.MessageKindImage,
+			FromMe:      true,
+			Status:      messages.MessageStatusDelivered,
+			Reactions:   []messages.MessageReaction{{SenderId: "bob", Emoji: "👍"}},
+			PollOptions: []messages.PollOption{{Text: "x"}},
+		},
+	})
+	if !proto.GetMuted() {
+		t.Fatalf("muted not carried over")
+	}
+	p := proto.GetPreview()
+	if p == nil || p.GetKind() != pb.MessageKind_IMAGE || p.GetStatus() != pb.MessageStatus_MESSAGE_STATUS_DELIVERED || !p.GetFromMe() {
+		t.Fatalf("preview = %+v", p)
+	}
+	if got := len([]rune(p.GetText())); got != chatPreviewMaxRunes {
+		t.Fatalf("preview text runes = %d, want %d", got, chatPreviewMaxRunes)
+	}
+	if len(p.GetReactions()) != 0 || len(p.GetPollOptions()) != 0 {
+		t.Fatalf("preview should drop reactions and poll options")
 	}
 }

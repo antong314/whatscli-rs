@@ -25,6 +25,7 @@ import (
 	"go.mau.fi/whatsmeow/appstate"
 	waProto "go.mau.fi/whatsmeow/binary/proto"
 	"go.mau.fi/whatsmeow/proto/waHistorySync"
+	"go.mau.fi/whatsmeow/proto/waSyncAction"
 	"go.mau.fi/whatsmeow/proto/waWeb"
 	"go.mau.fi/whatsmeow/store"
 	"go.mau.fi/whatsmeow/store/sqlstore"
@@ -110,6 +111,11 @@ type SessionManager struct {
 	historyWaiters map[uint64]*historyWaiter
 	historyNextID  uint64
 	historyReady   chan struct{}
+
+	// mutedUntil caches each chat's mute end (zero: not muted) read from
+	// the WhatsApp store, so chat-list events don't query it per chat.
+	mutedMu    sync.Mutex
+	mutedUntil map[string]time.Time
 	// historyRequestFn replaces the WhatsApp request in tests.
 	historyRequestFn func(chatID string, anchor historyAnchor, count int) error
 }
@@ -178,6 +184,7 @@ func (sm *SessionManager) Init(handler UiMessageHandler) {
 	sm.TextChannel = make(chan *waProto.Message, 10)
 	sm.eventHandler = &eventHandler{sm: sm}
 	sm.markReadDelay = DefaultMarkReadDelay
+	sm.db.SetMutedLookup(sm.isChatMuted)
 	sm.markReadFn = sm.autoMarkRead
 	sm.pendingReactions = make(map[string]map[string]messageReactionUpdate)
 }
@@ -2214,6 +2221,11 @@ func (eh *eventHandler) Handle(evt interface{}) {
 		eh.sm.db.SaveChatCache()
 	case *events.Contact:
 		eh.handleContactUpdate(v)
+	case *events.Mute:
+		eh.sm.setChatMutedUntil(eh.resolveLID(v.JID).String(), muteEnd(v.Action))
+		if !v.FromFullSync {
+			eh.sm.scheduleChatRefresh()
+		}
 	case *events.Pin:
 		eh.sm.db.SetChatPinned(v.JID.String(), v.Action.GetPinned())
 		eh.sm.uiHandler.SetChats(eh.sm.db.GetChatIds())
@@ -3522,4 +3534,68 @@ func trimMediaDisplayPrefix(text, label string) string {
 		return strings.TrimSpace(strings.TrimPrefix(text, label))
 	}
 	return text
+}
+
+// muteEnd converts a mute app-state action to the time the mute ends: zero
+// when unmuted, store.MutedForever for an indefinite mute.
+func muteEnd(act *waSyncAction.MuteAction) time.Time {
+	if !act.GetMuted() {
+		return time.Time{}
+	}
+	if act.GetMuteEndTimestamp() < 0 {
+		return store.MutedForever
+	}
+	return time.UnixMilli(act.GetMuteEndTimestamp())
+}
+
+func (sm *SessionManager) setChatMutedUntil(chatID string, until time.Time) {
+	sm.mutedMu.Lock()
+	defer sm.mutedMu.Unlock()
+	if sm.mutedUntil == nil {
+		sm.mutedUntil = make(map[string]time.Time)
+	}
+	sm.mutedUntil[chatID] = until
+}
+
+// isChatMuted reports whether the phone has muted notifications for chatID.
+// The first lookup per chat reads whatsmeow's chat-settings store (where
+// app-state sync records mutes); later lookups use the cache that Mute
+// events keep current.
+func (sm *SessionManager) isChatMuted(chatID string) bool {
+	sm.mutedMu.Lock()
+	until, cached := sm.mutedUntil[chatID]
+	sm.mutedMu.Unlock()
+	if !cached {
+		var ok bool
+		if until, ok = sm.lookupMutedUntil(chatID); !ok {
+			return false
+		}
+		sm.setChatMutedUntil(chatID, until)
+	}
+	return until.Equal(store.MutedForever) || until.After(time.Now())
+}
+
+func (sm *SessionManager) lookupMutedUntil(chatID string) (time.Time, bool) {
+	client := sm.client
+	if client == nil || client.Store == nil || client.Store.ChatSettings == nil {
+		return time.Time{}, false
+	}
+	jid, err := types.ParseJID(chatID)
+	if err != nil {
+		return time.Time{}, true
+	}
+	ctx := context.Background()
+	settings, err := client.Store.ChatSettings.GetChatSettings(ctx, jid)
+	if err != nil {
+		return time.Time{}, false
+	}
+	// Mutes of migrated 1:1 chats are stored under the contact's LID.
+	if !settings.Found && jid.Server == types.DefaultUserServer && client.Store.LIDs != nil {
+		if lid, err := client.Store.LIDs.GetLIDForPN(ctx, jid); err == nil && !lid.IsEmpty() {
+			if lidSettings, err := client.Store.ChatSettings.GetChatSettings(ctx, lid); err == nil {
+				settings = lidSettings
+			}
+		}
+	}
+	return settings.MutedUntil, true
 }

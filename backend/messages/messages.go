@@ -184,6 +184,10 @@ type Chat struct {
 	LastMessage int64
 	Archived    bool
 	Pinned      bool
+	// Muted and Preview are filled in by GetChatIds for the chat list; they
+	// are not persisted in the chat cache.
+	Muted   bool
+	Preview *Message
 }
 
 type Contact struct {

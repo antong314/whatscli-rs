@@ -29,6 +29,10 @@ type MessageDatabase struct {
 	translations   map[string]string
 	transcriptions map[string]string
 
+	// mutedLookup reports whether notifications for a chat are muted. Set by
+	// the session manager once a WhatsApp store exists; nil means none muted.
+	mutedLookup func(chatID string) bool
+
 	contactLock       sync.RWMutex
 	chatLock          sync.RWMutex
 	messageLock       sync.RWMutex
@@ -673,6 +677,11 @@ func (md *MessageDatabase) RepairChatNames(selfID, selfName string) bool {
 	return changed
 }
 
+// SetMutedLookup installs the function GetChatIds uses to mark muted chats.
+func (md *MessageDatabase) SetMutedLookup(lookup func(chatID string) bool) {
+	md.mutedLookup = lookup
+}
+
 // GetChatIds returns chats sorted by most recent message first.
 // Individual contacts with no known activity are excluded to avoid
 // cluttering the list. Groups are always shown since you explicitly joined them.
@@ -691,10 +700,12 @@ func (md *MessageDatabase) GetChatIds() []Chat {
 		if chat.IsGroup || chat.LastMessage > 0 || len(md.messages[chat.Id]) > 0 || chat.Unread > 0 {
 			c := chat
 			if msgs := md.messages[chat.Id]; len(msgs) > 0 {
-				newest := int64(msgs[len(msgs)-1].Timestamp)
+				last := msgs[len(msgs)-1]
+				newest := int64(last.Timestamp)
 				if newest > c.LastMessage {
 					c.LastMessage = newest
 				}
+				c.Preview = &last
 			}
 			allChats = append(allChats, c)
 		}
@@ -702,6 +713,11 @@ func (md *MessageDatabase) GetChatIds() []Chat {
 
 	md.chatLock.RUnlock()
 	md.messageLock.RUnlock()
+	if lookup := md.mutedLookup; lookup != nil {
+		for i := range allChats {
+			allChats[i].Muted = lookup(allChats[i].Id)
+		}
+	}
 	sort.Slice(allChats, func(i, j int) bool {
 		if allChats[i].Pinned != allChats[j].Pinned {
 			return allChats[i].Pinned

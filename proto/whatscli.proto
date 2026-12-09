@@ -360,6 +360,11 @@ message ChatProto {
   int64 last_message = 5;
   bool archived = 6;
   bool pinned = 7;
+  // The newest message in the chat, for the chat-list preview line (sender,
+  // media kind, delivery ticks). Unset when the backend has no message for it.
+  MessageProto preview = 8;
+  // Notifications are muted for this chat on the phone.
+  bool muted = 9;
 }
 
 message MessageProto {
