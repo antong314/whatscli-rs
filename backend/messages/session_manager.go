@@ -3775,3 +3775,29 @@ func (sm *SessionManager) lookupMutedUntil(chatID string) (time.Time, bool) {
 	}
 	return settings.MutedUntil, true
 }
+
+// RecentMessages returns the newest `limit` messages of a chat without
+// selecting it. Safe to call from any goroutine: it only reads the database.
+func (sm *SessionManager) RecentMessages(chatID string, limit int) []Message {
+	msgs := sm.db.GetMessages(chatID)
+	if limit > 0 && len(msgs) > limit {
+		msgs = msgs[len(msgs)-limit:]
+	}
+	return msgs
+}
+
+// EmitStoredAnnotations re-sends transcripts and translations that are
+// already stored for msgs. Unlike opening a chat it starts no downloads,
+// transcriptions or translations, so prefetching many chats stays cheap.
+func (sm *SessionManager) EmitStoredAnnotations(msgs []Message) {
+	for _, msg := range msgs {
+		if msg.Kind == MessageKindAudio {
+			if text, ok := sm.db.GetTranscription(msg.Id); ok && text != "" {
+				sm.uiHandler.NewTranscription(msg, text)
+			}
+		}
+		if text, ok := sm.db.GetTranslation(msg.Id); ok && text != "" {
+			sm.uiHandler.NewTranslation(msg, text)
+		}
+	}
+}

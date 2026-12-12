@@ -187,6 +187,37 @@ func (s *WhatsCLIServer) GetMedia(req *pb.MediaRequest, stream pb.WhatsCLI_GetMe
 	return nil
 }
 
+// Bounds on one PrefetchChats request, so a confused client cannot make the
+// backend serialize its whole database.
+const (
+	maxPrefetchChats    = 60
+	defaultPrefetchTail = 120
+	maxPrefetchTail     = 300
+)
+
+func (s *WhatsCLIServer) prefetchChats(chatIDs []string, limit int) {
+	if limit <= 0 {
+		limit = defaultPrefetchTail
+	}
+	limit = min(limit, maxPrefetchTail)
+	if len(chatIDs) > maxPrefetchChats {
+		chatIDs = chatIDs[:maxPrefetchChats]
+	}
+	started := time.Now()
+	total := 0
+	for _, chatID := range chatIDs {
+		if chatID == "" {
+			continue
+		}
+		tail := s.sm.RecentMessages(chatID, limit)
+		total += len(tail)
+		s.handler.PrefetchedMessages(chatID, tail)
+		s.sm.EmitStoredAnnotations(tail)
+	}
+	fmt.Fprintf(os.Stdout, "[prefetch] sent chats=%d messages=%d duration_ms=%d\n",
+		len(chatIDs), total, time.Since(started).Milliseconds())
+}
+
 // embeddedMediaPreview extracts the preview WhatsApp stores alongside image,
 // video, and document metadata. These bytes remain available after the
 // full-size CDN URL expires.
@@ -329,6 +360,11 @@ func (s *WhatsCLIServer) handleClientMessage(msg *pb.ClientMessage) {
 
 	case *pb.ClientMessage_Revoke:
 		cmd = messages.Command{Name: "revoke", Params: []string{m.Revoke.MessageId}}
+	case *pb.ClientMessage_PrefetchChats:
+		// Answered here rather than on the command loop, so a busy loop
+		// (history sync, a slow download) never delays it.
+		go s.prefetchChats(m.PrefetchChats.GetChatIds(), int(m.PrefetchChats.GetLimit()))
+		return
 	case *pb.ClientMessage_SendReaction:
 		cmd = messages.Command{Name: "react", Params: []string{m.SendReaction.MessageId, m.SendReaction.Emoji}}
 	case *pb.ClientMessage_ForceTranslate:

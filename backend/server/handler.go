@@ -102,6 +102,24 @@ func (h *GrpcHandler) NewScreen(msgs []messages.Message) {
 	})
 }
 
+// PrefetchedMessages sends the newest messages of a chat that is not open.
+// The chat id is explicit because the tail may be empty.
+func (h *GrpcHandler) PrefetchedMessages(chatID string, msgs []messages.Message) {
+	pbMsgs := make([]*pb.MessageProto, 0, len(msgs))
+	for _, m := range msgs {
+		pbMsgs = append(pbMsgs, messageToProto(m))
+	}
+	h.broadcast.Send(&pb.ServerEvent{
+		Event: &pb.ServerEvent_ChatMessages{
+			ChatMessages: &pb.ChatMessages{
+				ChatId:   chatID,
+				Messages: pbMsgs,
+				TailOnly: true,
+			},
+		},
+	})
+}
+
 func (h *GrpcHandler) MessageStatus(chatID string, messageIDs []string, status messages.MessageStatus) {
 	h.broadcast.Send(&pb.ServerEvent{
 		Event: &pb.ServerEvent_MessageStatus{
@@ -324,6 +342,7 @@ func messageToProto(m messages.Message) *pb.MessageProto {
 			Text: option.Text, Votes: option.Votes, Selected: option.Selected,
 		})
 	}
+	width, height := mediaDimensions(m)
 	return &pb.MessageProto{
 		Id:                         m.Id,
 		ChatId:                     m.ChatId,
@@ -346,7 +365,28 @@ func messageToProto(m messages.Message) *pb.MessageProto {
 		PollSelectableOptionsCount: m.PollSelectableOptionsCount,
 		FileSize:                   m.FileSize,
 		PageCount:                  m.PageCount,
+		Width:                      width,
+		Height:                     height,
 	}
+}
+
+// mediaDimensions reads the pixel size the sender stored with an image,
+// video or sticker. It is zero when unknown.
+func mediaDimensions(m messages.Message) (uint32, uint32) {
+	raw := m.RawMessage
+	if raw == nil {
+		return 0, 0
+	}
+	if media := raw.GetImageMessage(); media != nil {
+		return media.GetWidth(), media.GetHeight()
+	}
+	if media := raw.GetVideoMessage(); media != nil {
+		return media.GetWidth(), media.GetHeight()
+	}
+	if media := raw.GetStickerMessage(); media != nil {
+		return media.GetWidth(), media.GetHeight()
+	}
+	return 0, 0
 }
 
 func messageStatusToProto(s messages.MessageStatus) pb.MessageStatus {

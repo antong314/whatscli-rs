@@ -148,3 +148,20 @@ func TestEveryChatActionHasACommandName(t *testing.T) {
 		}
 	}
 }
+
+func TestMessageToProtoCarriesMediaDimensions(t *testing.T) {
+	width, height := uint32(1200), uint32(1600)
+	msg := messageToProto(messages.Message{
+		Id:   "photo",
+		Kind: messages.MessageKindImage,
+		RawMessage: &waProto.Message{
+			ImageMessage: &waProto.ImageMessage{Width: &width, Height: &height},
+		},
+	})
+	if msg.GetWidth() != width || msg.GetHeight() != height {
+		t.Fatalf("dimensions = %dx%d, want %dx%d", msg.GetWidth(), msg.GetHeight(), width, height)
+	}
+	if plain := messageToProto(messages.Message{Id: "text"}); plain.GetWidth() != 0 || plain.GetHeight() != 0 {
+		t.Fatalf("text message got dimensions %dx%d", plain.GetWidth(), plain.GetHeight())
+	}
+}
