@@ -306,9 +306,11 @@ func (sm *SessionManager) runManager() error {
 }
 
 func (sm *SessionManager) setCurrentReceiver(id string, intent SelectIntent) {
+	started := time.Now()
 	sm.currentReceiver = id
 	msgs := sm.getMessages(id)
 	sm.uiHandler.NewScreen(msgs)
+	sent := time.Now()
 	limit := sm.uiHandler.GetViewportLines()
 	if limit < 50 {
 		limit = 50
@@ -321,6 +323,8 @@ func (sm *SessionManager) setCurrentReceiver(id string, intent SelectIntent) {
 	sm.transcribeScreenMessages(tail)
 
 	sm.scheduleAutoMarkRead(id, intent)
+	fmt.Fprintf(os.Stdout, "[select] messages=%d screen_ms=%d after_ms=%d\n",
+		len(msgs), sent.Sub(started).Milliseconds(), time.Since(sent).Milliseconds())
 }
 
 // scheduleAutoMarkRead arranges for `chatID` to be marked as read.
