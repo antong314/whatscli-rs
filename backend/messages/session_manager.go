@@ -14,6 +14,7 @@ import (
 	"regexp"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/antong314/whatscli-rs/backend/config"
@@ -99,7 +100,7 @@ type SessionManager struct {
 
 	// userDisconnected is set when the user explicitly disconnects, so the
 	// connection watchdog doesn't fight their intent by reconnecting.
-	userDisconnected bool
+	userDisconnected atomic.Bool
 	// retranslatedShort records cached translations already checked for
 	// truncation this run, so each is repaired at most once.
 	retranslatedShort sync.Map
@@ -205,6 +206,7 @@ func (sm *SessionManager) StartManager() error {
 	sm.started = true
 	go sm.runManager()
 	go sm.connectionWatchdog()
+	go sm.wakeMonitor()
 	return nil
 }
 
@@ -218,7 +220,7 @@ func (sm *SessionManager) StartManager() error {
 func (sm *SessionManager) connectionWatchdog() {
 	for range time.Tick(time.Minute) {
 		c := sm.client
-		if c == nil || sm.userDisconnected || c.IsConnected() {
+		if c == nil || sm.userDisconnected.Load() || c.IsConnected() {
 			continue
 		}
 		if c.Store == nil || c.Store.ID == nil {
@@ -877,7 +879,7 @@ func (sm *SessionManager) getChatName(jid types.JID) string {
 }
 
 func (sm *SessionManager) disconnect() error {
-	sm.userDisconnected = true
+	sm.userDisconnected.Store(true)
 	if sm.client != nil && sm.client.IsConnected() {
 		sm.client.Disconnect()
 		sm.StatusChannel <- StatusMsg{false, nil}
@@ -911,7 +913,7 @@ func (sm *SessionManager) execCommand(command Command) {
 	case "backlog":
 		sm.loadBacklog()
 	case "login", "connect":
-		sm.userDisconnected = false
+		sm.userDisconnected.Store(false)
 		err := sm.login()
 		if err != nil {
 			sm.uiHandler.PrintError(fmt.Errorf("WhatsApp connection failed: %v", err))
